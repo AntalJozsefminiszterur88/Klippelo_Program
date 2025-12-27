@@ -820,7 +820,7 @@ class MedalUploaderTool(ctk.CTk):
     def extract_mapping_recursive(self, data, result_dict):
         if isinstance(data, dict):
             path_val = data.get('localContentUrl') or data.get('FilePath') or data.get('videoFile')
-            title = data.get('contentTitle')
+            title = data.get('contentTitle') or data.get('GameTitle')
             if title and path_val and isinstance(path_val, str):
                 filename = os.path.basename(path_val.replace("\\", "/")); result_dict[filename] = title
             for v in data.values(): self.extract_mapping_recursive(v, result_dict)
