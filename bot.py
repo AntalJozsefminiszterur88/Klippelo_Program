@@ -163,11 +163,41 @@ class RouletteGame:
     chamber_count: int = 0
     bullet_position: int = field(default_factory=lambda: random.randint(1, 6))
     active: bool = True
+    voice_channel: Optional[discord.VoiceChannel] = None
 
     def next_player(self) -> discord.Member:
         player = self.players[self.current_index]
         self.current_index = (self.current_index + 1) % len(self.players)
         return player
+
+    async def start(self, ctx: commands.Context) -> None:
+        if ctx.author.voice and ctx.author.voice.channel:
+            self.voice_channel = ctx.author.voice.channel
+        if not self.voice_channel:
+            await ctx.send("Unable to lock the channel: no voice channel detected.")
+            return
+        try:
+            await self.voice_channel.set_permissions(
+                ctx.guild.default_role,
+                connect=False,
+            )
+        except discord.Forbidden:
+            await ctx.send(
+                "Warning: missing permission to lock the voice channel. Continuing without lock."
+            )
+
+    async def stop(self, ctx: commands.Context) -> None:
+        if not self.voice_channel:
+            return
+        try:
+            await self.voice_channel.set_permissions(
+                ctx.guild.default_role,
+                connect=None,
+            )
+        except discord.Forbidden:
+            await ctx.send(
+                "Warning: missing permission to unlock the voice channel. It may remain locked."
+            )
 
 
 intents = discord.Intents.default()
@@ -506,8 +536,12 @@ async def roulette_v2(ctx: commands.Context):
         return
 
     await ctx.send("Game starting. Good luck!")
-    await play_round(ctx, game)
-    roulette_games.pop(ctx.guild.id, None)
+    await game.start(ctx)
+    try:
+        await play_round(ctx, game)
+    finally:
+        await game.stop(ctx)
+        roulette_games.pop(ctx.guild.id, None)
 
 
 if __name__ == "__main__":
