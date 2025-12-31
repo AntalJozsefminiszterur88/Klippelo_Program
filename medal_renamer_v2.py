@@ -359,14 +359,20 @@ class MedalUploaderTool(ctk.CTk):
         self.btn_preview = ctk.CTkButton(self, text="ELŐNÉZET / TESZT", height=50,
                                        font=ctk.CTkFont(size=16, weight="bold"),
                                        fg_color="#5b6eae", hover_color="#7289da",
-                                       command=lambda: self.start_processing_thread(dry_run=True))
+                                       command=lambda: self.start_processing_thread(dry_run=True, custom_only=False))
         self.btn_preview.pack(fill="x", padx=20, pady=(20, 10))
 
         self.btn_prepare = ctk.CTkButton(self, text="ÚJ KLIPPEK EXPORTÁLÁSA", height=50,
                                        font=ctk.CTkFont(size=16, weight="bold"),
                                        fg_color="#27ae60", hover_color="#2ecc71",
-                                       command=lambda: self.start_processing_thread(dry_run=False))
+                                       command=lambda: self.start_processing_thread(dry_run=False, custom_only=False))
         self.btn_prepare.pack(fill="x", padx=20, pady=(0, 10))
+
+        self.btn_custom_prepare = ctk.CTkButton(self, text="EGYEDI VIDEÓK FELDOLGOZÁSA", height=50,
+                                       font=ctk.CTkFont(size=16, weight="bold"),
+                                       fg_color="#d35400", hover_color="#e67e22",
+                                       command=lambda: self.start_processing_thread(dry_run=False, custom_only=True))
+        self.btn_custom_prepare.pack(fill="x", padx=20, pady=(0, 10))
 
         self.textbox_label = ctk.CTkLabel(self, text="Folyamatnapló (Konzol)", font=ctk.CTkFont(size=14))
         self.textbox_label.pack(pady=(10, 2))
@@ -472,7 +478,11 @@ class MedalUploaderTool(ctk.CTk):
         return f"{clean_title}.mp4"
 
     def set_buttons_state(self, state):
-        self.after(0, lambda: (self.btn_preview.configure(state=state), self.btn_prepare.configure(state=state)))
+        self.after(0, lambda: (
+            self.btn_preview.configure(state=state),
+            self.btn_prepare.configure(state=state),
+            self.btn_custom_prepare.configure(state=state)
+        ))
 
     def set_stop_button_state(self, state):
         self.after(0, lambda: self.btn_stop.configure(state=state))
@@ -480,11 +490,11 @@ class MedalUploaderTool(ctk.CTk):
     def open_detective_mode(self):
         DetectiveWindow(self)
 
-    def start_processing_thread(self, dry_run=False):
+    def start_processing_thread(self, dry_run=False, custom_only=False):
         self.set_buttons_state("disabled")
         self.set_stop_button_state("normal")
         self.stop_event.clear()
-        self.processing_thread = threading.Thread(target=self.run_sync, args=(dry_run,), daemon=True)
+        self.processing_thread = threading.Thread(target=self.run_sync, args=(dry_run, custom_only), daemon=True)
         self.processing_thread.start()
 
     def log(self, msg, force_update=False):
@@ -579,7 +589,7 @@ class MedalUploaderTool(ctk.CTk):
             self.log(f"  -> HIBA a magasság ellenőrzésekor ({source_path}): {e}")
         return None
 
-    def process_single_clip(self, clip_info, video_path, output_path, original_hash, encoder_type):
+    def process_single_clip(self, clip_info, base_path, output_path, original_hash, encoder_type):
         if self.stop_event.is_set():
             return False, "  -> Megszakítva a felhasználó által."
         original_name, title = clip_info['original_name'], clip_info['title']
@@ -590,8 +600,12 @@ class MedalUploaderTool(ctk.CTk):
         video_encoder_params = ['-c', 'copy']
         allow_fallback = False
 
-        relative_folder = os.path.relpath(os.path.dirname(source_path), video_path)
-        target_dir = os.path.join(output_path, relative_folder)
+        base_path = base_path or os.path.dirname(source_path)
+        try:
+            relative_folder = os.path.relpath(os.path.dirname(source_path), base_path)
+        except ValueError:
+            relative_folder = ""
+        target_dir = output_path if relative_folder in (".", "") else os.path.join(output_path, relative_folder)
         os.makedirs(target_dir, exist_ok=True)
         target_path = os.path.join(target_dir, target_name)
 
@@ -652,7 +666,18 @@ class MedalUploaderTool(ctk.CTk):
         except Exception as e:
             return False, f"  -> HIBA a feldolgozás során ({original_name}): {e}"
 
-    def run_sync(self, dry_run=False):
+    def get_custom_base_path(self):
+        if not self.custom_video_paths:
+            return ""
+        try:
+            base_path = os.path.commonpath(self.custom_video_paths)
+            if os.path.isdir(base_path):
+                return base_path
+        except ValueError:
+            pass
+        return os.path.dirname(self.custom_video_paths[0])
+
+    def run_sync(self, dry_run=False, custom_only=False):
         try:
             json_path = self.entry_json.get().strip()
             video_path = self.entry_video.get().strip()
@@ -662,11 +687,20 @@ class MedalUploaderTool(ctk.CTk):
 
             self.progressbar.set(0)
 
-            if not all([json_path, video_path, server_url, output_path]):
+            if custom_only:
+                if not all([server_url, output_path]):
+                    messagebox.showerror("Hiba", "A szerver URL és a célmappa megadása kötelező az egyedi videókhoz!")
+                    return
+                if not self.custom_video_paths:
+                    messagebox.showerror("Hiba", "Nincs egyedi videó kiválasztva!")
+                    return
+            elif not all([json_path, video_path, server_url, output_path]):
                 messagebox.showerror("Hiba", "Minden mezőt ki kell tölteni!")
                 return
 
             header = "ELŐNÉZET / TESZT" if dry_run else "ÚJ KLIPPEK EXPORTÁLÁSA"
+            if custom_only:
+                header = "EGYEDI VIDEÓK FELDOLGOZÁSA"
             self.log(f"\n--- {header} (HASH ALAPÚ SZINKRONIZÁLÁS) ---", force_update=True)
 
             cache = {}
@@ -674,21 +708,22 @@ class MedalUploaderTool(ctk.CTk):
                 with open(CACHE_FILE, 'r') as f:
                     cache = json.load(f)
 
-            # Fájlok rekurzív feltérképezése az almappákkal együtt
-            file_map = {}
-            mp4_count = 0
-            for root, _, files in os.walk(video_path):
-                for file in files:
-                    if file.lower().endswith('.mp4'):
-                        mp4_count += 1
-                        abs_path = os.path.abspath(os.path.join(root, file))
-                        file_map.setdefault(file.lower(), abs_path)
+            raw_clips = {}
+            if not custom_only:
+                # Fájlok rekurzív feltérképezése az almappákkal együtt
+                file_map = {}
+                mp4_count = 0
+                for root, _, files in os.walk(video_path):
+                    for file in files:
+                        if file.lower().endswith('.mp4'):
+                            mp4_count += 1
+                            abs_path = os.path.abspath(os.path.join(root, file))
+                            file_map.setdefault(file.lower(), abs_path)
 
-            self.log(f"Találtam {mp4_count} fájlt a mapparendszerben.")
+                self.log(f"Találtam {mp4_count} fájlt a mapparendszerben.")
 
-            with open(json_path, 'r', encoding='utf-8') as f:
-                raw_clips = {}
-                self.extract_mapping_recursive(json.load(f), raw_clips)
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    self.extract_mapping_recursive(json.load(f), raw_clips)
 
             local_hashes = {}
             needs_update = False
@@ -696,49 +731,50 @@ class MedalUploaderTool(ctk.CTk):
 
             missing_debug_logged = 0
 
-            total_items = len(raw_clips) + len(self.custom_video_paths)
+            total_items = len(self.custom_video_paths) if custom_only else len(raw_clips) + len(self.custom_video_paths)
 
-            for i, (original_name, title) in enumerate(raw_clips.items()):
-                if self.stop_event.is_set():
-                    self.log("Folyamat megszakítva elemzés közben.")
-                    break
-                self.log(f"  Elemzés: {i + 1}/{len(raw_clips)} - {original_name}")
-                file_path = file_map.get(original_name.lower())
+            if not custom_only:
+                for i, (original_name, title) in enumerate(raw_clips.items()):
+                    if self.stop_event.is_set():
+                        self.log("Folyamat megszakítva elemzés közben.")
+                        break
+                    self.log(f"  Elemzés: {i + 1}/{len(raw_clips)} - {original_name}")
+                    file_path = file_map.get(original_name.lower())
 
-                if (not file_path) or (not os.path.exists(file_path)):
-                    clean_filename = self.sanitize_title(title, original_name).lower()
-                    file_path = file_map.get(clean_filename)
+                    if (not file_path) or (not os.path.exists(file_path)):
+                        clean_filename = self.sanitize_title(title, original_name).lower()
+                        file_path = file_map.get(clean_filename)
 
-                if not file_path or not os.path.exists(file_path):
-                    missing_files.append(original_name)
-                    if missing_debug_logged < 3:
-                        self.log(f"[DEBUG] Nem található a térképben: '{original_name}'")
-                        missing_debug_logged += 1
-                    continue
+                    if not file_path or not os.path.exists(file_path):
+                        missing_files.append(original_name)
+                        if missing_debug_logged < 3:
+                            self.log(f"[DEBUG] Nem található a térképben: '{original_name}'")
+                            missing_debug_logged += 1
+                        continue
 
-                mtime = os.path.getmtime(file_path)
+                    mtime = os.path.getmtime(file_path)
 
-                if original_name in cache and cache[original_name].get('mtime') == mtime:
-                    file_hash = cache[original_name]['hash']
-                else:
-                    file_hash = self.calculate_file_hash(file_path)
+                    if original_name in cache and cache[original_name].get('mtime') == mtime:
+                        file_hash = cache[original_name]['hash']
+                    else:
+                        file_hash = self.calculate_file_hash(file_path)
+                        if file_hash:
+                            cache[original_name] = {'hash': file_hash, 'mtime': mtime}
+                            needs_update = True
+
                     if file_hash:
-                        cache[original_name] = {'hash': file_hash, 'mtime': mtime}
-                        needs_update = True
+                        local_hashes[file_hash] = {
+                            'original_name': original_name,
+                            'title': title,
+                            'size': os.path.getsize(file_path),
+                            'source_path': file_path,
+                            'hash': file_hash
+                        }
 
-                if file_hash:
-                    local_hashes[file_hash] = {
-                        'original_name': original_name,
-                        'title': title,
-                        'size': os.path.getsize(file_path),
-                        'source_path': file_path,
-                        'hash': file_hash
-                    }
+                    if total_items:
+                        self.progressbar.set((i + 1) / total_items)
 
-                if total_items:
-                    self.progressbar.set((i + 1) / total_items)
-
-            custom_offset = len(raw_clips)
+            custom_offset = len(raw_clips) if not custom_only else 0
             for j, custom_path in enumerate(self.custom_video_paths):
                 if self.stop_event.is_set():
                     self.log("Folyamat megszakítva egyedi videók elemzés közben.")
@@ -779,7 +815,7 @@ class MedalUploaderTool(ctk.CTk):
 
             self.log(f"Helyi klipek elemzése kész. {len(local_hashes)} érvényes klip azonosítva.")
             self.progressbar.set(0)
-            if missing_files:
+            if missing_files and not custom_only:
                 self.log(f"Figyelem: {len(missing_files)} fájl nem található a klipek mappájában.")
 
             if self.stop_event.is_set():
@@ -824,6 +860,7 @@ class MedalUploaderTool(ctk.CTk):
             copied_count = 0
             processed_exports = 0
             total_exports = len(files_to_process)
+            base_path = self.get_custom_base_path() if custom_only else video_path
 
             executor = concurrent.futures.ThreadPoolExecutor(max_workers=4)
             try:
@@ -832,7 +869,7 @@ class MedalUploaderTool(ctk.CTk):
                     if self.stop_event.is_set():
                         self.log("Exportálás megszakítva a felhasználó által (indítás előtt).")
                         break
-                    future = executor.submit(self.process_single_clip, clip_info, video_path, output_path, clip_info['hash'], encoder_type)
+                    future = executor.submit(self.process_single_clip, clip_info, base_path, output_path, clip_info['hash'], encoder_type)
                     future_to_clip[future] = clip_info
 
                 if future_to_clip:
