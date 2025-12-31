@@ -341,6 +341,21 @@ class MedalUploaderTool(ctk.CTk):
         )
         self.btn_detective.pack(fill="x", padx=20, pady=(10, 5))
 
+        self.custom_video_paths = []
+        self.btn_custom_videos = ctk.CTkButton(
+            self,
+            text="EGYEDI VIDEÓK HOZZÁADÁSA ➕",
+            height=40,
+            font=ctk.CTkFont(size=15, weight="bold"),
+            fg_color="#f39c12",
+            hover_color="#f1c40f",
+            command=self.browse_custom_videos
+        )
+        self.btn_custom_videos.pack(fill="x", padx=20, pady=(5, 5))
+
+        self.custom_videos_label = ctk.CTkLabel(self, text="0 egyedi videó kiválasztva", anchor="w")
+        self.custom_videos_label.pack(fill="x", padx=20, pady=(0, 10))
+
         self.btn_preview = ctk.CTkButton(self, text="ELŐNÉZET / TESZT", height=50,
                                        font=ctk.CTkFont(size=16, weight="bold"),
                                        fg_color="#5b6eae", hover_color="#7289da",
@@ -491,6 +506,13 @@ class MedalUploaderTool(ctk.CTk):
     def browse_output(self): self.browse_dir(self.entry_output)
     def browse_file(self, entry, filetypes): f = filedialog.askopenfilename(filetypes=filetypes); entry.delete(0, "end"); entry.insert(0, f)
     def browse_dir(self, entry): d = filedialog.askdirectory(); entry.delete(0, "end"); entry.insert(0, d)
+    def browse_custom_videos(self):
+        file_paths = filedialog.askopenfilenames(filetypes=[("MP4 files", "*.mp4")])
+        if file_paths:
+            self.custom_video_paths = list(file_paths)
+        else:
+            self.custom_video_paths = []
+        self.custom_videos_label.configure(text=f"{len(self.custom_video_paths)} egyedi videó kiválasztva")
     
     def calculate_file_hash(self, filepath):
         sha1 = hashlib.sha1()
@@ -674,7 +696,7 @@ class MedalUploaderTool(ctk.CTk):
 
             missing_debug_logged = 0
 
-            total_items = len(raw_clips)
+            total_items = len(raw_clips) + len(self.custom_video_paths)
 
             for i, (original_name, title) in enumerate(raw_clips.items()):
                 if self.stop_event.is_set():
@@ -715,6 +737,41 @@ class MedalUploaderTool(ctk.CTk):
 
                 if total_items:
                     self.progressbar.set((i + 1) / total_items)
+
+            custom_offset = len(raw_clips)
+            for j, custom_path in enumerate(self.custom_video_paths):
+                if self.stop_event.is_set():
+                    self.log("Folyamat megszakítva egyedi videók elemzés közben.")
+                    break
+                if not custom_path or not os.path.exists(custom_path):
+                    continue
+
+                filename = os.path.basename(custom_path)
+                title = os.path.splitext(filename)[0]
+                self.log(f"  Egyedi videó: {custom_offset + j + 1}/{total_items} - {filename}")
+
+                mtime = os.path.getmtime(custom_path)
+                cache_key = custom_path
+
+                if cache_key in cache and cache[cache_key].get('mtime') == mtime:
+                    file_hash = cache[cache_key]['hash']
+                else:
+                    file_hash = self.calculate_file_hash(custom_path)
+                    if file_hash:
+                        cache[cache_key] = {'hash': file_hash, 'mtime': mtime}
+                        needs_update = True
+
+                if file_hash:
+                    local_hashes[file_hash] = {
+                        'original_name': filename,
+                        'title': title,
+                        'size': os.path.getsize(custom_path),
+                        'source_path': custom_path,
+                        'hash': file_hash
+                    }
+
+                if total_items:
+                    self.progressbar.set((custom_offset + j + 1) / total_items)
 
             if needs_update and not dry_run:
                 with open(CACHE_FILE, 'w') as f:
