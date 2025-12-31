@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import customtkinter as ctk
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 import requests
 import concurrent.futures
 import hashlib
@@ -628,6 +628,20 @@ class MedalUploaderTool(ctk.CTk):
             self.log(f"  -> HIBA a metaadatok ellenőrzésekor ({source_path}): {e}")
         return None
 
+    def normalize_creation_time(self, creation_time):
+        if not creation_time:
+            return None
+        cleaned = creation_time.strip()
+        try:
+            normalized = cleaned.replace("Z", "+00:00")
+            parsed = datetime.fromisoformat(normalized)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.astimezone(timezone.utc)
+            return parsed.strftime('%Y-%m-%dT%H:%M:%SZ')
+        except Exception:
+            return cleaned
+
     def process_single_clip(self, clip_info, base_path, output_path, original_hash, encoder_type):
         if self.stop_event.is_set():
             return False, "  -> Megszakítva a felhasználó által."
@@ -659,13 +673,13 @@ class MedalUploaderTool(ctk.CTk):
             creation_timestamp = os.path.getmtime(source_path)
             creation_datetime = datetime.fromtimestamp(creation_timestamp)
             formatted_date = creation_datetime.strftime('%Y-%m-%dT%H:%M:%SZ')
-            skip_creation_time = False
             existing_creation_time = None
+            metadata_creation_time = formatted_date
 
             if clip_info.get("is_custom"):
                 existing_creation_time = self.get_existing_creation_time(source_path)
                 if existing_creation_time:
-                    skip_creation_time = True
+                    metadata_creation_time = self.normalize_creation_time(existing_creation_time)
 
             self.log(f"  -> Export: {original_name} -> {os.path.basename(target_path)}")
             # Az eredeti felbontás megtartása, nincs skálázás
@@ -674,8 +688,7 @@ class MedalUploaderTool(ctk.CTk):
             def build_command(video_params):
                 cmd = ['ffmpeg', '-i', source_path]
                 cmd.extend(video_params)
-                if not skip_creation_time:
-                    cmd.extend(['-metadata', f'creation_time={formatted_date}'])
+                cmd.extend(['-metadata', f'creation_time={metadata_creation_time}'])
                 cmd.extend([
                     '-metadata', f'comment=UMKGL_HASH:{original_hash}',
                     '-movflags', '+faststart',
@@ -705,8 +718,8 @@ class MedalUploaderTool(ctk.CTk):
                 )
 
             if result.returncode == 0:
-                if skip_creation_time:
-                    return True, f"  -> KÉSZ: {os.path.basename(target_path)} (dátum: eredeti metaadat megtartva)"
+                if existing_creation_time:
+                    return True, f"  -> KÉSZ: {os.path.basename(target_path)} (dátum: eredeti metaadat alapján)"
                 return True, f"  -> KÉSZ: {os.path.basename(target_path)} (dátum: {creation_datetime.strftime('%Y.%m.%d %H:%M')})"
             else:
                 return False, f"  -> META HIBA: ffmpeg hiba ({original_name}):\n{result.stderr.strip()}"
