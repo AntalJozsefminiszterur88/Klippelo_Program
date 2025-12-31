@@ -589,6 +589,45 @@ class MedalUploaderTool(ctk.CTk):
             self.log(f"  -> HIBA a magasság ellenőrzésekor ({source_path}): {e}")
         return None
 
+    def get_existing_creation_time(self, source_path):
+        try:
+            result = subprocess.run(
+                [
+                    'ffprobe',
+                    '-v', 'error',
+                    '-print_format', 'json',
+                    '-show_format',
+                    '-show_streams',
+                    source_path
+                ],
+                capture_output=True,
+                text=True,
+                encoding='utf-8',
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            )
+            if result.returncode != 0:
+                self.log(f"  -> FIGYELEM: ffprobe hiba (metaadatok) ({source_path}): {result.stderr.strip()}")
+                return None
+
+            data = json.loads(result.stdout or "{}")
+            format_tags = (data.get("format") or {}).get("tags") or {}
+            creation_time = format_tags.get("creation_time")
+            if creation_time:
+                return creation_time
+
+            for stream in data.get("streams") or []:
+                stream_tags = stream.get("tags") or {}
+                creation_time = stream_tags.get("creation_time")
+                if creation_time:
+                    return creation_time
+        except FileNotFoundError:
+            self.log("[HIBA] Az 'ffprobe' nem található! A metaadat ellenőrzés kihagyva.")
+        except json.JSONDecodeError:
+            self.log(f"  -> HIBA: Nem sikerült feldolgozni a metaadatokat ({source_path}).")
+        except Exception as e:
+            self.log(f"  -> HIBA a metaadatok ellenőrzésekor ({source_path}): {e}")
+        return None
+
     def process_single_clip(self, clip_info, base_path, output_path, original_hash, encoder_type):
         if self.stop_event.is_set():
             return False, "  -> Megszakítva a felhasználó által."
@@ -620,6 +659,13 @@ class MedalUploaderTool(ctk.CTk):
             creation_timestamp = os.path.getmtime(source_path)
             creation_datetime = datetime.fromtimestamp(creation_timestamp)
             formatted_date = creation_datetime.strftime('%Y-%m-%dT%H:%M:%SZ')
+            skip_creation_time = False
+            existing_creation_time = None
+
+            if clip_info.get("is_custom"):
+                existing_creation_time = self.get_existing_creation_time(source_path)
+                if existing_creation_time:
+                    skip_creation_time = True
 
             self.log(f"  -> Export: {original_name} -> {os.path.basename(target_path)}")
             # Az eredeti felbontás megtartása, nincs skálázás
@@ -628,8 +674,9 @@ class MedalUploaderTool(ctk.CTk):
             def build_command(video_params):
                 cmd = ['ffmpeg', '-i', source_path]
                 cmd.extend(video_params)
+                if not skip_creation_time:
+                    cmd.extend(['-metadata', f'creation_time={formatted_date}'])
                 cmd.extend([
-                    '-metadata', f'creation_time={formatted_date}',
                     '-metadata', f'comment=UMKGL_HASH:{original_hash}',
                     '-movflags', '+faststart',
                     '-y', target_path
@@ -658,6 +705,8 @@ class MedalUploaderTool(ctk.CTk):
                 )
 
             if result.returncode == 0:
+                if skip_creation_time:
+                    return True, f"  -> KÉSZ: {os.path.basename(target_path)} (dátum: eredeti metaadat megtartva)"
                 return True, f"  -> KÉSZ: {os.path.basename(target_path)} (dátum: {creation_datetime.strftime('%Y.%m.%d %H:%M')})"
             else:
                 return False, f"  -> META HIBA: ffmpeg hiba ({original_name}):\n{result.stderr.strip()}"
@@ -768,7 +817,8 @@ class MedalUploaderTool(ctk.CTk):
                             'title': title,
                             'size': os.path.getsize(file_path),
                             'source_path': file_path,
-                            'hash': file_hash
+                            'hash': file_hash,
+                            'is_custom': False
                         }
 
                     if total_items:
@@ -803,7 +853,8 @@ class MedalUploaderTool(ctk.CTk):
                         'title': title,
                         'size': os.path.getsize(custom_path),
                         'source_path': custom_path,
-                        'hash': file_hash
+                        'hash': file_hash,
+                        'is_custom': True
                     }
 
                 if total_items:
