@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import shutil
+import platform
 
 # --- BEÁLLÍTÁSOK ---
 SCRIPT_NEVE = "medal_renamer_v2.py"
@@ -15,19 +16,22 @@ def install_pyinstaller():
         print("PyInstaller már telepítve van.")
     except ImportError:
         print("PyInstaller nincs telepítve. Telepítés folyamatban...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "pyinstaller"])
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "pyinstaller", "--break-system-packages"])
 
 def build_exe():
     if not os.path.exists(SCRIPT_NEVE):
         print(f"HIBA: Nem találom a fájlt: {SCRIPT_NEVE}")
-        input("Nyomj Entert a kilépéshez...")
         return
 
-    print(f"EXE generálása ebből: {SCRIPT_NEVE}...")
+    print(f"Futtatható fájl generálása ebből: {SCRIPT_NEVE}...")
     
     ikon_path = os.path.abspath(IKON_NEVE)
+    is_windows = platform.system() == "Windows"
+    
+    # Kiterjesztés kezelése
+    vegleges_nev = EXE_NEVE + (".exe" if is_windows else "")
 
-    # Parancs összeállítása
+    # Alap parancs összeállítása
     cmd = [
         "pyinstaller",
         "--noconsole",
@@ -39,9 +43,9 @@ def build_exe():
     # Ikon hozzáadása
     if os.path.exists(ikon_path):
         print(f"Ikon fájl megtalálva: {ikon_path}")
-        # Ez teszi az ikont az EXE fájlra magára (Fájlkezelőben)
-        cmd.extend(["--icon", ikon_path])
-        # Ez csomagolja be az ikont az EXE belsejébe (hogy a program megtalálja futás közben)
+        if is_windows:
+            cmd.extend(["--icon", ikon_path])
+        # Becsomagoljuk az adatfájlok közé is, hogy a program megtalálja
         cmd.extend(["--add-data", f"{ikon_path}{os.pathsep}."])
     else:
         print("FIGYELEM: Nem találtam 'icon.ico' fájlt.")
@@ -49,22 +53,24 @@ def build_exe():
     cmd.append(SCRIPT_NEVE)
 
     try:
+        # Futtatás
         subprocess.check_call(cmd)
+        
+        dist_path = os.path.join("dist", EXE_NEVE)
+        
+        # Linuxon adjunk neki futtatási jogot
+        if not is_windows and os.path.exists(dist_path):
+            os.chmod(dist_path, 0o755)
+
         print("\n" + "="*30)
         print("SIKERES GENERÁLÁS!")
         print("="*30)
-        print(f"Az elkészült programot itt találod: dist/{EXE_NEVE}.exe")
+        print(f"Az elkészült programot itt találod: dist/{vegleges_nev}")
         
+        # Takarítás
         if os.path.exists("build"): shutil.rmtree("build")
-        if os.path.exists(f"{EXE_NEVE}.spec"): os.remove(f"{EXE_NEVE}.spec")
-
-        dist_exe_path = os.path.join("dist", f"{EXE_NEVE}.exe")
-        if os.path.exists(ikon_path) and os.path.exists(dist_exe_path):
-            try:
-                shutil.copy2(ikon_path, os.path.join("dist", os.path.basename(ikon_path)))
-                print("Ikon bemásolva a dist mappába is, hogy a parancsikonok is ezt használják.")
-            except Exception as copy_error:
-                print(f"FIGYELEM: Az ikon másolása nem sikerült: {copy_error}")
+        spec_file = f"{EXE_NEVE}.spec"
+        if os.path.exists(spec_file): os.remove(spec_file)
 
     except subprocess.CalledProcessError as e:
         print("\nHIBA történt a generálás közben!")
@@ -73,4 +79,4 @@ def build_exe():
 if __name__ == "__main__":
     install_pyinstaller()
     build_exe()
-    input("\nNyomj Entert a kilépéshez...")
+    print("\nKész! Kilépés...")

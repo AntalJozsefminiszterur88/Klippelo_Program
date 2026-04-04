@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import os
 import sys
 import json
@@ -266,7 +267,8 @@ class ConflictDialog(ctk.CTkToplevel):
         self.geometry("600x380")
         self.result = None
         try:
-            self.iconbitmap(resource_path("icon.ico"))
+            if sys.platform == "win32":
+                self.iconbitmap(resource_path("icon.ico"))
         except: pass
         self.attributes("-topmost", True)
         self.transient(parent)
@@ -302,7 +304,8 @@ class MedalUploaderTool(ctk.CTk):
         self.geometry("800x800")
 
         try:
-            self.iconbitmap(resource_path("icon.ico"))
+            if sys.platform == "win32":
+                self.iconbitmap(resource_path("icon.ico"))
         except: pass
 
         self.label_title = ctk.CTkLabel(self, text="Medal Klip Előkészítő", font=ctk.CTkFont(size=24, weight="bold"))
