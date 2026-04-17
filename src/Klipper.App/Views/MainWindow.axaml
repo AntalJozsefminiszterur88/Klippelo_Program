@@ -1,0 +1,184 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Klipper.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="1600"
+        d:DesignHeight="980"
+        x:Class="Klipper.App.Views.MainWindow"
+        x:Name="RootWindow"
+        x:DataType="vm:MainWindowViewModel"
+        WindowState="Maximized"
+        SystemDecorations="Full"
+        Icon="/Assets/klipper.ico"
+        Title="Klipper">
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18" Margin="28">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <Button Classes="icon"
+                    Width="60"
+                    Height="60"
+                    Content="⚙"
+                    Click="OpenSettings_Click" />
+
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Klipper" FontSize="36" FontWeight="Black" />
+                <TextBlock Text="{Binding CurrentFolderLabel}"
+                           Foreground="{StaticResource SecondaryAccentBrush}"
+                           FontSize="16"
+                           FontWeight="SemiBold" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2"
+                        Spacing="4"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right">
+                <TextBlock Text="{Binding ReadyClipLabel}"
+                           Foreground="{StaticResource AccentBrush}"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           MaxWidth="520"
+                           Foreground="{StaticResource MutedTextBrush}"
+                           TextAlignment="Right"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Classes="surface stage" Padding="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Clips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ClipItemViewModel">
+                            <Button Classes="clipCard"
+                                    Margin="10"
+                                    Padding="0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    ToolTip.Tip="{Binding TileToolTip}"
+                                    Tag="{Binding}"
+                                    Click="OpenClipViewer_Click">
+                                <Border Classes="surface tile" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Background="#132431" />
+                                        <StackPanel HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="6"
+                                                    Opacity="0.72">
+                                            <TextBlock Text="Indexkép betöltése"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" />
+                                            <TextBlock Text="{Binding SortLabel}"
+                                                       Foreground="{StaticResource MutedTextBrush}"
+                                                       HorizontalAlignment="Center" />
+                                        </StackPanel>
+
+                                        <Image Source="{Binding Thumbnail}"
+                                               Stretch="UniformToFill"
+                                               IsVisible="{Binding HasThumbnail}" />
+
+                                        <Border Width="12"
+                                                Height="12"
+                                                CornerRadius="999"
+                                                Background="{Binding StatusBrush}"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="12" />
+
+                                        <Border Background="#B00A1218"
+                                                Padding="14,10"
+                                                VerticalAlignment="Bottom">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           FontWeight="Bold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding SortLabel}"
+                                                           FontSize="12"
+                                                           Foreground="{StaticResource MutedTextBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="2.4*,1*" ColumnSpacing="18">
+            <Border Classes="surface" Padding="20">
+                <Grid RowDefinitions="Auto,Auto" RowSpacing="14">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Button Classes="secondary"
+                                Content="Egy szinttel feljebb"
+                                Command="{Binding NavigateUpCommand}" />
+
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Mapparendszer" FontSize="22" FontWeight="Bold" />
+                            <TextBlock Text="{Binding CurrentFolderLabel}"
+                                       Foreground="{StaticResource SecondaryAccentBrush}"
+                                       FontWeight="SemiBold" />
+                        </StackPanel>
+
+                        <Button Grid.Column="2"
+                                Classes="secondary"
+                                Content="Frissítés"
+                                Command="{Binding RefreshCommand}" />
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Folders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FolderEntryViewModel">
+                                    <Button Classes="folderChip"
+                                            Margin="0,0,12,0"
+                                            Command="{Binding #RootWindow.DataContext.OpenFolderCommand}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding RelativePath}"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedTextBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Classes="surface renderPanel" Padding="20">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+                    <TextBlock Text="Renderelés" FontSize="22" FontWeight="Bold" />
+                    <TextBlock Grid.Row="1"
+                               Text="Az elnevezett klippek innen indulnak a hash-ellenőrzésre, metadatázásra és exportba."
+                               Foreground="{StaticResource MutedTextBrush}"
+                               TextWrapping="Wrap" />
+                    <Button Grid.Row="2"
+                            Classes="primary"
+                            Content="Renderelés indítása"
+                            Height="64"
+                            VerticalAlignment="Bottom"
+                            Command="{Binding ExportNamedClipsCommand}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

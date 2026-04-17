@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Klipper.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="860"
+        d:DesignHeight="460"
+        x:Class="Klipper.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsWindowViewModel"
+        Width="860"
+        Height="460"
+        WindowStartupLocation="CenterOwner"
+        Title="Beállítások">
+
+    <Border Classes="surface" Margin="20" Padding="24">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="20">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Beállítások" FontSize="30" FontWeight="Black" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="{StaticResource MutedTextBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto" RowSpacing="16">
+                <Border Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="OBS forrásmappa" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBox Text="{Binding SourceRootPath, Mode=TwoWay}"
+                                     Watermark="Válaszd ki az OBS klipmappát" />
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    Content="Tallózás"
+                                    Click="BrowseSourceFolder_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Export mappa" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBox Text="{Binding ExportRootPath, Mode=TwoWay}"
+                                     Watermark="Válaszd ki az export mappát" />
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    Content="Tallózás"
+                                    Click="BrowseExportFolder_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Szerver URL" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding ServerUrl, Mode=TwoWay}"
+                                 Watermark="https://..." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <TextBlock Text="A mentés után a fő nézet automatikusan frissül."
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedTextBrush}" />
+                <Button Grid.Column="1"
+                        Classes="primary"
+                        MinWidth="180"
+                        Content="Beállítások mentése"
+                        Command="{Binding SaveCommand}" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

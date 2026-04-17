@@ -1,0 +1,93 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Klipper.App.App"
+             RequestedThemeVariant="Dark">
+    <Application.Resources>
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#071018" />
+        <SolidColorBrush x:Key="PanelBrush" Color="#0D1B25" />
+        <SolidColorBrush x:Key="PanelAltBrush" Color="#112330" />
+        <SolidColorBrush x:Key="StrokeBrush" Color="#1E3A4A" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#F0A45A" />
+        <SolidColorBrush x:Key="AccentMutedBrush" Color="#183140" />
+        <SolidColorBrush x:Key="SecondaryAccentBrush" Color="#7BE0D9" />
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#90AFC1" />
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+            <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter#Inter" />
+        </Style>
+
+        <Style Selector="Border.surface">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="CornerRadius" Value="28" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Border.surface.alt">
+            <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
+        </Style>
+
+        <Style Selector="Border.stage">
+            <Setter Property="Background" Value="#0A151E" />
+        </Style>
+
+        <Style Selector="Border.tile">
+            <Setter Property="MinHeight" Value="220" />
+            <Setter Property="CornerRadius" Value="24" />
+        </Style>
+
+        <Style Selector="Button">
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="18,12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Foreground" Value="#10161C" />
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="{StaticResource AccentMutedBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <Style Selector="Button.clipCard">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="Button.folderChip">
+            <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="18,14" />
+            <Setter Property="CornerRadius" Value="22" />
+        </Style>
+
+        <Style Selector="Border.renderPanel">
+            <Setter Property="Background" Value="#0F202C" />
+        </Style>
+
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#0C1A25" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+    </Application.Styles>
+</Application>

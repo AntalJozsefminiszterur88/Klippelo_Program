@@ -1,0 +1,167 @@
+using Klipper.Web.Api.Contracts;
+using Klipper.Web.Api.Services;
+
+namespace Klipper.Web.Api.Endpoints;
+
+public static class WorkspaceEndpoints
+{
+    public static RouteGroupBuilder MapWorkspaceEndpoints(this RouteGroupBuilder group)
+    {
+        group.MapGet("/workspace", GetWorkspaceAsync)
+            .WithName("GetWorkspace")
+            .WithOpenApi();
+
+        group.MapPut("/workspace/settings", UpdateSettingsAsync)
+            .WithName("UpdateSettings")
+            .WithOpenApi();
+
+        group.MapPut("/workspace/annotations", SaveAnnotationAsync)
+            .WithName("SaveAnnotation")
+            .WithOpenApi();
+
+        group.MapDelete("/workspace/annotations", ClearAnnotationAsync)
+            .WithName("ClearAnnotation")
+            .WithOpenApi();
+
+        group.MapPost("/workspace/export", ExportAsync)
+            .WithName("ExportNamedClips")
+            .WithOpenApi();
+
+        group.MapPut("/workspace/clips/rename", RenameClipAsync)
+            .WithName("RenameClip")
+            .WithOpenApi();
+
+        group.MapDelete("/workspace/clips", DeleteClipAsync)
+            .WithName("DeleteClip")
+            .WithOpenApi();
+
+        return group;
+    }
+
+    private static async Task<IResult> GetWorkspaceAsync(
+        string? folder,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await workspaceService.GetWorkspaceStateAsync(folder, cancellationToken);
+            return Results.Ok(response);
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> UpdateSettingsAsync(
+        UpdateSettingsRequest request,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await workspaceService.UpdateSettingsAsync(request, cancellationToken);
+            return Results.Ok(response);
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> SaveAnnotationAsync(
+        SaveAnnotationRequest request,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await workspaceService.SaveAnnotationAsync(request, cancellationToken);
+            return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> ClearAnnotationAsync(
+        string relativePath,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await workspaceService.ClearAnnotationAsync(relativePath, cancellationToken);
+            return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> ExportAsync(
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await workspaceService.ExportNamedClipsAsync(cancellationToken);
+            return Results.Ok(response);
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> RenameClipAsync(
+        RenameClipRequest request,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await workspaceService.RenameClipAsync(request, cancellationToken);
+            return Results.Ok(response);
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> DeleteClipAsync(
+        string relativePath,
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await workspaceService.DeleteClipAsync(relativePath, cancellationToken);
+            return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static IResult ToProblem(Exception exception)
+    {
+        var statusCode = exception switch
+        {
+            KeyNotFoundException => StatusCodes.Status404NotFound,
+            InvalidOperationException => StatusCodes.Status400BadRequest,
+            DirectoryNotFoundException => StatusCodes.Status400BadRequest,
+            _ => StatusCodes.Status500InternalServerError
+        };
+
+        return Results.Problem(
+            title: "Klipper API hiba",
+            detail: exception.Message,
+            statusCode: statusCode);
+    }
+}

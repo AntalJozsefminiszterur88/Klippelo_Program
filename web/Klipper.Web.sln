@@ -1,0 +1,30 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend", "backend", "{1ABA2578-1599-41D7-94BE-D53EEDB41E88}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2FC74C83-5799-4125-AFE7-6ABC746D311D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Klipper.Web.Api", "backend\src\Klipper.Web.Api\Klipper.Web.Api.csproj", "{CF5ED40F-81C3-4115-B472-0560AFD5ABD4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CF5ED40F-81C3-4115-B472-0560AFD5ABD4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CF5ED40F-81C3-4115-B472-0560AFD5ABD4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CF5ED40F-81C3-4115-B472-0560AFD5ABD4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CF5ED40F-81C3-4115-B472-0560AFD5ABD4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{2FC74C83-5799-4125-AFE7-6ABC746D311D} = {1ABA2578-1599-41D7-94BE-D53EEDB41E88}
+		{CF5ED40F-81C3-4115-B472-0560AFD5ABD4} = {2FC74C83-5799-4125-AFE7-6ABC746D311D}
+	EndGlobalSection
+EndGlobal

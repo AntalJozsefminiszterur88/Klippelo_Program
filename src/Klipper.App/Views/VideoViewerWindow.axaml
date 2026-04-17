@@ -1,0 +1,132 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Klipper.App.ViewModels"
+        xmlns:controls="using:Klipper.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="1320"
+        d:DesignHeight="920"
+        x:Class="Klipper.App.Views.VideoViewerWindow"
+        x:DataType="vm:VideoViewerViewModel"
+        Width="1320"
+        Height="920"
+        MinWidth="980"
+        MinHeight="720"
+        WindowStartupLocation="CenterOwner"
+        SystemDecorations="Full"
+        Title="{Binding ViewerTitle}">
+
+    <Grid RowDefinitions="*,Auto" RowSpacing="18" Margin="22">
+        <Border Classes="surface stage" Padding="18">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="10"
+                                VerticalAlignment="Center">
+                        <Button Classes="secondary"
+                                Content="←"
+                                Width="52"
+                                Command="{Binding ShowPreviousCommand}" />
+                        <Button Classes="secondary"
+                                Content="→"
+                                Width="52"
+                                Command="{Binding ShowNextCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding CurrentClip.DisplayName}" FontSize="30" FontWeight="Black" />
+                        <TextBlock Text="{Binding CurrentClip.FileName}"
+                                   Foreground="{StaticResource MutedTextBrush}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding NavigationHint}"
+                                   Foreground="{StaticResource SecondaryAccentBrush}"
+                                   FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Classes="secondary"
+                            Content="Bezárás"
+                            Click="CloseWindow_Click" />
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <Border Classes="surface alt"
+                            Background="#060D13"
+                            ClipToBounds="True">
+                        <controls:MpvVideoHost x:Name="VideoHost"
+                                               Controller="{Binding PreviewController}"
+                                               Focusable="True" />
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="2" Classes="surface alt" Padding="14">
+                    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+                            <Button Classes="secondary"
+                                    Content="{Binding PlayPauseLabel}"
+                                    Command="{Binding TogglePlaybackCommand}" />
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    Content="Stop"
+                                    Command="{Binding StopPlaybackCommand}" />
+                            <TextBlock Grid.Column="2"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding PreviewStatusMessage}"
+                                       Foreground="{StaticResource SecondaryAccentBrush}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="{Binding CurrentTimeLabel}"
+                                       Foreground="{StaticResource MutedTextBrush}" />
+                            <Slider x:Name="SeekSlider"
+                                    Grid.Column="1"
+                                    MinWidth="300"
+                                    Focusable="False"
+                                    IsTabStop="False"
+                                    Minimum="0"
+                                    Maximum="{Binding SeekMaximum}"
+                                    Value="{Binding SeekValueSeconds, Mode=TwoWay}" />
+                            <TextBlock Grid.Column="2"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding DurationLabel}"
+                                       Foreground="{StaticResource MutedTextBrush}" />
+                        </Grid>
+
+                        <TextBlock Grid.Row="2"
+                                   Text="Kattints vagy húzd a sávot a tekeréshez."
+                                   Foreground="{StaticResource SecondaryAccentBrush}"
+                                   FontSize="12" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="surface" Padding="20">
+            <Grid ColumnDefinitions="1.5*,Auto" ColumnSpacing="18">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Klip elnevezése" FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="Nézd meg a klipet, adj neki végleges nevet, majd mentsd el. Ezzel bekerül a renderelési listába."
+                               Foreground="{StaticResource MutedTextBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBox Text="{Binding PendingName, Mode=TwoWay}"
+                             Watermark="Példa: clutch-1v3-inferno" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            VerticalAlignment="Bottom">
+                    <Button Classes="secondary"
+                            Content="Név törlése"
+                            Command="{Binding ClearAssignedNameCommand}" />
+                    <Button Classes="primary"
+                            MinWidth="180"
+                            Content="Név mentése"
+                            Command="{Binding SaveAssignedNameCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

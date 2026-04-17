@@ -1,0 +1,883 @@
+Dispose called at 4/7/2026 9:48:00 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 377
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.Controls.TopLevel.HandleInput(RawInputEventArgs e)
+   at Avalonia.ManualRawEventGrouperDispatchQueue.DispatchNext()
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/7/2026 9:56:04 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Interactivity.RoutedEvent`1.<>c__DisplayClass1_0`1.<AddClassHandler>g__Adapter|0(Object sender, RoutedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawInputEventArgs e)
+   at Avalonia.Input.InputManager.ProcessInput(RawInputEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.Controls.TopLevel.HandleInput(RawInputEventArgs e)
+   at Avalonia.X11.X11Window.DispatchInput(RawInputEventArgs args)
+   at Avalonia.RawEventGrouper.Dispatch(RawInputEventArgs ev)
+   at Avalonia.ManualRawEventGrouperDispatchQueue.DispatchNext()
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/7/2026 10:45:46 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.Controls.TopLevel.HandleInput(RawInputEventArgs e)
+   at Avalonia.ManualRawEventGrouperDispatchQueue.DispatchNext()
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:45:07 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:45:38 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:45:39 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:45:54 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:46:15 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:46:32 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:46:39 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:46:59 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:47:17 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:47:22 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:47:30 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:48:14 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/8/2026 9:50:00 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:18 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:19 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at InvokeStub_EventHandler`1.Invoke(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.Controls.TopLevel.HandleInput(RawInputEventArgs e)
+   at Avalonia.ManualRawEventGrouperDispatchQueue.DispatchNext()
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:26 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:27 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:35 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:50:42 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at InvokeStub_EventHandler`1.Invoke(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:51:00 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at InvokeStub_EventHandler`1.Invoke(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Input.InputElement.<>c.<.cctor>b__33_9(InputElement x, PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:52:30 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/9/2026 10:52:47 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/12/2026 9:58:59 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:39:33 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:40:00 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:40:20 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:40:29 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:40:49 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:41:10 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:41:26 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:41:40 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:41:54 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/13/2026 3:42:10 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.HandleWindowDeactivated(Object sender, EventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 136
+   at Avalonia.Controls.WindowBase.HandleDeactivated()
+   at Avalonia.X11.X11Window.HandleActivation(Boolean active)
+   at Avalonia.X11.X11Window.OnEvent(XEvent& ev)
+   at Avalonia.X11.X11EventDispatcher.DispatchX11Events(CancellationToken cancellationToken)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12
+Dispose called at 4/17/2026 11:29:06 PM
+   at System.Environment.get_StackTrace()
+   at Klipper.App.Services.MpvVideoPreviewController.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Services/MpvVideoPreviewController.cs:line 380
+   at Klipper.App.ViewModels.VideoViewerViewModel.Dispose() in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/ViewModels/VideoViewerViewModel.cs:line 256
+   at Klipper.App.Views.VideoViewerWindow.OnClosing(WindowClosingEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 46
+   at Avalonia.Controls.Window.ShouldCancelClose(WindowClosingEventArgs args)
+   at Avalonia.Controls.Window.CloseCore(WindowCloseReason reason, Boolean isProgrammatic, Boolean ignoreCancel)
+   at Avalonia.Controls.Window.Close()
+   at Klipper.App.Views.VideoViewerWindow.CloseWindow_Click(Object sender, RoutedEventArgs e) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Views/VideoViewerWindow.axaml.cs:line 55
+   at InvokeStub_EventHandler`1.Invoke(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Delegate.DynamicInvokeImpl(Object[] args)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Controls.Button.OnClick()
+   at Avalonia.Controls.Button.OnPointerReleased(PointerReleasedEventArgs e)
+   at Avalonia.Reactive.LightweightObservableBase`1.PublishNext(T value)
+   at Avalonia.Interactivity.EventRoute.RaiseEventImpl(RoutedEventArgs e)
+   at Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive source, RoutedEventArgs e)
+   at Avalonia.Interactivity.Interactive.RaiseEvent(RoutedEventArgs e)
+   at Avalonia.Input.MouseDevice.MouseUp(IMouseDevice device, UInt64 timestamp, IInputRoot root, Point p, PointerPointProperties props, KeyModifiers inputModifiers, IInputElement hitTest)
+   at Avalonia.Input.MouseDevice.ProcessRawEvent(RawPointerEventArgs e)
+   at Avalonia.Controls.TopLevel.<>c.<HandleInput>b__150_0(Object state)
+   at Avalonia.Threading.Dispatcher.Send(SendOrPostCallback action, Object arg, Nullable`1 priority)
+   at Avalonia.X11.X11PlatformThreading.RunLoop(CancellationToken cancellationToken)
+   at Avalonia.Threading.DispatcherFrame.Run(IControlledDispatcherImpl impl)
+   at Avalonia.Threading.Dispatcher.PushFrame(DispatcherFrame frame)
+   at Avalonia.Threading.Dispatcher.MainLoop(CancellationToken cancellationToken)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore(String[] args)
+   at Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[] args)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at Klipper.App.Program.Main(String[] args) in /home/balazs/Projects/Klipper_Pro/src/Klipper.App/Program.cs:line 12

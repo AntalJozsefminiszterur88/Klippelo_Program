@@ -1,0 +1,90 @@
+import type {
+  ExportOperationDto,
+  RenameClipRequest,
+  RenameClipResultDto,
+  SaveAnnotationRequest,
+  UpdateSettingsRequest,
+  WorkspaceStateDto,
+} from './contracts'
+
+async function readProblem(response: Response): Promise<never> {
+  let message = `HTTP ${response.status}`
+
+  try {
+    const payload = (await response.json()) as { detail?: string; title?: string }
+    message = payload.detail ?? payload.title ?? message
+  } catch {
+    message = await response.text()
+  }
+
+  throw new Error(message || 'Ismeretlen szerverhiba.')
+}
+
+async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
+  const response = await fetch(input, init)
+  if (!response.ok) {
+    return readProblem(response)
+  }
+
+  return (await response.json()) as T
+}
+
+async function requestVoid(input: RequestInfo, init?: RequestInit): Promise<void> {
+  const response = await fetch(input, init)
+  if (!response.ok) {
+    return readProblem(response)
+  }
+}
+
+export function fetchWorkspace(folder?: string | null): Promise<WorkspaceStateDto> {
+  const search = folder ? `?folder=${encodeURIComponent(folder)}` : ''
+  return requestJson<WorkspaceStateDto>(`/api/workspace${search}`)
+}
+
+export function updateSettings(request: UpdateSettingsRequest): Promise<WorkspaceStateDto> {
+  return requestJson<WorkspaceStateDto>('/api/workspace/settings', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+}
+
+export function saveAnnotation(request: SaveAnnotationRequest): Promise<void> {
+  return requestVoid('/api/workspace/annotations', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+}
+
+export function clearAnnotation(relativePath: string): Promise<void> {
+  return requestVoid(`/api/workspace/annotations?relativePath=${encodeURIComponent(relativePath)}`, {
+    method: 'DELETE',
+  })
+}
+
+export function renameClip(request: RenameClipRequest): Promise<RenameClipResultDto> {
+  return requestJson<RenameClipResultDto>('/api/workspace/clips/rename', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+}
+
+export function deleteClip(relativePath: string): Promise<void> {
+  return requestVoid(`/api/workspace/clips?relativePath=${encodeURIComponent(relativePath)}`, {
+    method: 'DELETE',
+  })
+}
+
+export function exportNamedClips(): Promise<ExportOperationDto> {
+  return requestJson<ExportOperationDto>('/api/workspace/export', {
+    method: 'POST',
+  })
+}

@@ -1,0 +1,67 @@
+namespace Klipper.Web.Api.Contracts;
+
+public sealed record SettingsDto(
+    string SourceRootPath,
+    string ExportRootPath,
+    string ServerUrl);
+
+public sealed record FolderItemDto(
+    string Name,
+    string RelativePath);
+
+public sealed record ClipItemDto(
+    string RelativePath,
+    string FileName,
+    string DefaultDisplayName,
+    string DisplayName,
+    string? AssignedName,
+    string DirectoryRelativePath,
+    long SizeBytes,
+    DateTimeOffset ModifiedAtUtc,
+    string StreamUrl,
+    string ThumbnailUrl);
+
+public sealed record WorkspaceStateDto(
+    SettingsDto Settings,
+    bool SourceRootAvailable,
+    string CurrentFolderRelativePath,
+    string CurrentFolderLabel,
+    string? ParentFolderRelativePath,
+    bool CanNavigateUp,
+    int ReadyClipCount,
+    string ReadyClipLabel,
+    bool CanExportNamedClips,
+    string StatusMessage,
+    IReadOnlyList<FolderItemDto> Folders,
+    IReadOnlyList<ClipItemDto> Clips);
+
+public sealed record UpdateSettingsRequest(
+    string SourceRootPath,
+    string ExportRootPath,
+    string ServerUrl);
+
+public sealed record SaveAnnotationRequest(
+    string RelativePath,
+    string CustomName);
+
+public sealed record RenameClipRequest(
+    string RelativePath,
+    string NewFileName);
+
+public sealed record RenameClipResultDto(
+    string OldRelativePath,
+    string NewRelativePath,
+    string NewFileName);
+
+public sealed record ExportOperationDto(
+    int RequestedCount,
+    int ExportedCount,
+    int AlreadyUploadedCount,
+    int FailedCount,
+    string FinalExportRootPath,
+    IReadOnlyList<string> Messages);
+
+public sealed record SourceRootEventDto(
+    long Revision,
+    string Reason,
+    DateTimeOffset ChangedAtUtc);

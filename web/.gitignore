@@ -1,0 +1,3 @@
+frontend/node_modules/
+frontend/.vite/
+backend/src/Klipper.Web.Api/wwwroot/

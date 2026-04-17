@@ -1,0 +1,90 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Klipper.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="900"
+        d:DesignHeight="700"
+        x:Class="Klipper.App.Views.ExportSummaryWindow"
+        x:DataType="vm:ExportSummaryWindowViewModel"
+        Width="900"
+        Height="700"
+        MinWidth="760"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        SystemDecorations="Full"
+        Title="{Binding Title}">
+
+    <Border Classes="surface" Margin="20" Padding="24">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="18">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" FontSize="30" FontWeight="Black" />
+                <TextBlock Text="{Binding SummaryText}"
+                           Foreground="{StaticResource MutedTextBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
+                <Border Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Kért render" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding RequestedLabel}" FontSize="28" FontWeight="Black" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Renderelt videó" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ExportedLabel}" FontSize="28" FontWeight="Black" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Hash alapján már fenn volt" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding AlreadyUploadedLabel}" FontSize="28" FontWeight="Black" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Classes="surface alt" Padding="16">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Hibás klip" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding FailedLabel}" FontSize="28" FontWeight="Black" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="2" Classes="surface alt" Padding="16">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Export célmappa" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding ExportRootLabel}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="3" Classes="surface alt" Padding="16">
+                <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <TextBlock Text="Részletes napló" FontSize="22" FontWeight="Bold" />
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Auto">
+                        <TextBox Text="{Binding MessageLog}"
+                                 IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="4"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="12">
+                <Button Classes="primary"
+                        MinWidth="150"
+                        Content="Rendben"
+                        Click="CloseWindow_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
