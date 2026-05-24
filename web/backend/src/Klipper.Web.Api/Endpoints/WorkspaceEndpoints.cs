@@ -103,12 +103,22 @@ public static class WorkspaceEndpoints
     }
 
     private static async Task<IResult> ExportAsync(
+        Microsoft.AspNetCore.Http.HttpRequest httpRequest,
         ClipWorkspaceService workspaceService,
         CancellationToken cancellationToken)
     {
         try
         {
-            var response = await workspaceService.ExportNamedClipsAsync(cancellationToken);
+            var forceLocalExport = false;
+            if (httpRequest.HasJsonContentType())
+            {
+                var request = await httpRequest.ReadFromJsonAsync<ExportRequestDto>(cancellationToken);
+                forceLocalExport = request?.ForceLocalExport ?? false;
+            }
+            
+            var response = await workspaceService.ExportNamedClipsAsync(
+                forceLocalExport,
+                cancellationToken);
             return Results.Ok(response);
         }
         catch (Exception exception)

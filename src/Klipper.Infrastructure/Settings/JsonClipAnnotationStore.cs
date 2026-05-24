@@ -17,13 +17,10 @@ public sealed class JsonClipAnnotationStore(AppDataPaths appDataPaths) : IClipAn
         CancellationToken cancellationToken = default)
     {
         var filePath = appDataPaths.GetAnnotationFilePath(rootPath);
-        if (!File.Exists(filePath))
-        {
-            return new Dictionary<string, ClipAnnotation>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        await using var stream = File.OpenRead(filePath);
-        var annotations = await JsonSerializer.DeserializeAsync<List<ClipAnnotation>>(stream, JsonOptions, cancellationToken)
+        var annotations = await JsonFileStore.ReadAsync<List<ClipAnnotation>>(
+                filePath,
+                JsonOptions,
+                cancellationToken)
             ?? [];
 
         return annotations.ToDictionary(
@@ -68,7 +65,10 @@ public sealed class JsonClipAnnotationStore(AppDataPaths appDataPaths) : IClipAn
         CancellationToken cancellationToken)
     {
         var filePath = appDataPaths.GetAnnotationFilePath(rootPath);
-        await using var stream = File.Create(filePath);
-        await JsonSerializer.SerializeAsync(stream, annotations, JsonOptions, cancellationToken);
+        await JsonFileStore.WriteAsync(
+            filePath,
+            annotations,
+            JsonOptions,
+            cancellationToken);
     }
 }

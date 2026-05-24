@@ -4,4 +4,5 @@ public sealed record ClipExportRequest(
     string SourceRootPath,
     string ExportRootPath,
     string ServerUrl,
-    IReadOnlyList<NamedClip> Clips);
+    IReadOnlyList<NamedClip> Clips,
+    bool SkipServerUploadedCheck = false);

@@ -53,6 +53,9 @@ public sealed record RenameClipResultDto(
     string NewRelativePath,
     string NewFileName);
 
+public sealed record ExportRequestDto(
+    bool ForceLocalExport);
+
 public sealed record ExportOperationDto(
     int RequestedCount,
     int ExportedCount,

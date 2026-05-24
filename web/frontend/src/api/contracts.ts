@@ -59,6 +59,10 @@ export interface RenameClipResultDto {
   newFileName: string
 }
 
+export interface ExportRequest {
+  forceLocalExport: boolean
+}
+
 export interface ExportOperationDto {
   requestedCount: number
   exportedCount: number

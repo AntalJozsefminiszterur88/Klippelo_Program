@@ -44,7 +44,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function App() {
   const queryClient = useQueryClient()
   const [screenMode, setScreenMode] = useState<ScreenMode>('workspace')
-  const [currentFolder, setCurrentFolder] = useState<string | null>(null)
+  const [currentFolder, setCurrentFolder] = useState<string | null>(allFoldersToken)
   const [selectedClipPath, setSelectedClipPath] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<ClipContextMenuState | null>(null)
   const [pendingName, setPendingName] = useState('')
@@ -237,10 +237,9 @@ function App() {
 
   const saveSettingsMutation = useMutation({
     mutationFn: updateSettings,
-    onSuccess: (nextWorkspace) => {
-      setCurrentFolder(null)
-      queryClient.setQueryData(['workspace', 'root'], nextWorkspace)
-      queryClient.invalidateQueries({ queryKey: ['workspace'] })
+    onSuccess: async () => {
+      setCurrentFolder(allFoldersToken)
+      await queryClient.invalidateQueries({ queryKey: ['workspace'] })
       setScreenMode('workspace')
     },
   })
@@ -286,6 +285,8 @@ function App() {
   const exportHiddenMessageCount = exportResult
     ? Math.max(0, exportResult.messages.length - exportPreviewMessages.length)
     : 0
+  const canForceExport =
+    !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !exportMutation.isPending
 
   function handleFolderOpen(relativePath: string | null) {
     pendingScrollRestoreRef.current = window.scrollY
@@ -370,8 +371,8 @@ function App() {
     await saveSettingsMutation.mutateAsync(draftSettings)
   }
 
-  async function handleExport() {
-    await exportMutation.mutateAsync()
+  async function handleExport(forceLocalExport = false) {
+    await exportMutation.mutateAsync({ forceLocalExport })
   }
 
   async function handleRenameClip() {
@@ -712,10 +713,17 @@ function App() {
                 <div className="render-actions render-actions-vertical">
                   <button
                     className="primary-button"
-                    onClick={handleExport}
+                    onClick={() => handleExport(false)}
                     disabled={!workspace?.canExportNamedClips || exportMutation.isPending}
                   >
                     Renderelés indítása
+                  </button>
+                  <button
+                    className="secondary-button"
+                    onClick={() => handleExport(true)}
+                    disabled={!canForceExport}
+                  >
+                    Kényszerített export
                   </button>
                   <button className="secondary-button" onClick={handleRefresh} disabled={busy}>
                     Könyvtár frissítése

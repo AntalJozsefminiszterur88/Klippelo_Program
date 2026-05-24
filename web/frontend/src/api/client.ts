@@ -1,5 +1,6 @@
 import type {
   ExportOperationDto,
+  ExportRequest,
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
@@ -83,8 +84,12 @@ export function deleteClip(relativePath: string): Promise<void> {
   })
 }
 
-export function exportNamedClips(): Promise<ExportOperationDto> {
+export function exportNamedClips(request: ExportRequest): Promise<ExportOperationDto> {
   return requestJson<ExportOperationDto>('/api/workspace/export', {
     method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
   })
 }

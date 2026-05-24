@@ -142,7 +142,9 @@ public sealed class ClipWorkspaceService(
         changeMonitor.MarkChanged("clip-deleted");
     }
 
-    public async Task<ExportOperationDto> ExportNamedClipsAsync(CancellationToken cancellationToken = default)
+    public async Task<ExportOperationDto> ExportNamedClipsAsync(
+        bool forceLocalExport = false,
+        CancellationToken cancellationToken = default)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
@@ -152,10 +154,7 @@ public sealed class ClipWorkspaceService(
             throw new InvalidOperationException("Az export mappa még nincs beállítva.");
         }
 
-        if (string.IsNullOrWhiteSpace(settings.ServerUrl))
-        {
-            throw new InvalidOperationException("A hash ellenőrző API URL-je még nincs beállítva.");
-        }
+
 
         var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
         var annotations = await LoadAndPruneAnnotationsAsync(settings.SourceRootPath, allClips, cancellationToken);
@@ -181,7 +180,8 @@ public sealed class ClipWorkspaceService(
             SourceRootPath: settings.SourceRootPath,
             ExportRootPath: settings.ExportRootPath,
             ServerUrl: settings.ServerUrl,
-            Clips: namedClips);
+            Clips: namedClips,
+            SkipServerUploadedCheck: forceLocalExport || string.IsNullOrWhiteSpace(settings.ServerUrl));
 
         var result = await clipExportService.ExportAsync(request, cancellationToken);
         changeMonitor.MarkChanged("export-completed");
@@ -281,7 +281,6 @@ public sealed class ClipWorkspaceService(
             ReadyClipCount: readyClipCount,
             ReadyClipLabel: $"{readyClipCount} klip készen áll renderelésre",
             CanExportNamedClips: !string.IsNullOrWhiteSpace(settings.ExportRootPath)
-                && !string.IsNullOrWhiteSpace(settings.ServerUrl)
                 && readyClipCount > 0,
             StatusMessage: orderedClips.Count == 0
                 ? "Ebben a mappában nincs megjeleníthető klip."

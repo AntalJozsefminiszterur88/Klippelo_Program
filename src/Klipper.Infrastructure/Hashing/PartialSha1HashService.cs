@@ -18,13 +18,24 @@ public sealed class PartialSha1HashService : IHashService
         using var sha1 = SHA1.Create();
 
         var buffer = new byte[HashWindowBytes];
-        var bytesRead = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
-        if (bytesRead <= 0)
+        var totalBytesRead = 0;
+        
+        while (totalBytesRead < HashWindowBytes)
+        {
+            var bytesRead = await stream.ReadAsync(buffer.AsMemory(totalBytesRead, HashWindowBytes - totalBytesRead), cancellationToken);
+            if (bytesRead == 0)
+            {
+                break;
+            }
+            totalBytesRead += bytesRead;
+        }
+
+        if (totalBytesRead <= 0)
         {
             return null;
         }
 
-        var hashBytes = sha1.ComputeHash(buffer, 0, bytesRead);
+        var hashBytes = sha1.ComputeHash(buffer, 0, totalBytesRead);
         return Convert.ToHexString(hashBytes).ToLowerInvariant();
     }
 }

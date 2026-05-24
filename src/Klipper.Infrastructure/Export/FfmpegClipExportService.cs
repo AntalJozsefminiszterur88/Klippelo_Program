@@ -20,11 +20,19 @@ public sealed class FfmpegClipExportService(
         var exportRootPath = Path.Combine(request.ExportRootPath, ExportVideosDirectoryName);
         Directory.CreateDirectory(exportRootPath);
 
-        var serverHashes = await serverHashService.GetUploadedHashesAsync(
-            request.ServerUrl,
-            cancellationToken);
-
         var messages = new List<string>();
+        IReadOnlySet<string> serverHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (request.SkipServerUploadedCheck)
+        {
+            messages.Add("Kényszerített export: a szerver hash ellenőrzés ki lett hagyva.");
+        }
+        else
+        {
+            serverHashes = await serverHashService.GetUploadedHashesAsync(
+                request.ServerUrl,
+                cancellationToken);
+        }
         var exportedCount = 0;
         var alreadyUploadedCount = 0;
         var failedCount = 0;
@@ -42,7 +50,7 @@ public sealed class FfmpegClipExportService(
                 continue;
             }
 
-            if (serverHashes.Contains(hash))
+            if (!request.SkipServerUploadedCheck && serverHashes.Contains(hash))
             {
                 alreadyUploadedCount++;
                 messages.Add($"SKIP: {clip.FileName} mar fenn van a szerveren.");

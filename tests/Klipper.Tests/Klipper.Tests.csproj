@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Klipper.Core\Klipper.Core.csproj" />
     <ProjectReference Include="..\..\src\Klipper.Infrastructure\Klipper.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\web\backend\src\Klipper.Web.Api\Klipper.Web.Api.csproj" />
   </ItemGroup>
 
 </Project>
