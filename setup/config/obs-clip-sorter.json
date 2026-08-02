@@ -1,0 +1,52 @@
+{
+  "incoming_dir": "/media/balazs/Felvételek/OBS klippek/Incoming",
+  "output_root": "/media/balazs/Felvételek/OBS klippek",
+  "desktop_folder_name": "Desktop",
+  "sound_file": "",
+  "extensions": [
+    ".mkv",
+    ".mp4",
+    ".mov",
+    ".flv",
+    ".ts",
+    ".m4v",
+    ".avi"
+  ],
+  "poll_interval_seconds": 0.2,
+  "quiet_seconds": 0.4,
+  "recent_game_window_seconds": 8.0,
+  "process_existing_on_start": false,
+  "steam_library_hints": [
+    "/home/balazs/.local/share/Steam",
+    "/media/balazs/HDD(2TB)/SteamLibrary"
+  ],
+  "local_game_roots": [
+    "/home/balazs/Games"
+  ],
+  "ignored_name_patterns": [
+    "^Proton\\b",
+    "^Steam Linux Runtime\\b",
+    "^Steamworks Common Redistributables\\b"
+  ],
+  "manual_games": [
+    {
+      "name": "Factorio",
+      "aliases": [
+        "Factorio",
+        "factorio",
+        "factorio.exe"
+      ]
+    }
+  ],
+  "fallback_folder_name": "Discord",
+  "film_folder_name": "Film",
+  "film_window_classes": [
+    "vlc"
+  ],
+  "capture_monitor": {
+    "x": 0,
+    "y": 0,
+    "width": 1920,
+    "height": 1080
+  }
+}

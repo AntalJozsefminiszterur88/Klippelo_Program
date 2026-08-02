@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Exec=/home/balazs/Scripts/start_obs_replay.sh
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+Name[en_US]=OBS Replay Buffer
+Name=OBS Replay Buffer
+Comment[en_US]=Háttérbeli klippelés indítása.
+Comment=Háttérbeli klippelés indítása.
