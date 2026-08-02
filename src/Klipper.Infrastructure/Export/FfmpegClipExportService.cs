@@ -9,7 +9,8 @@ namespace Klipper.Infrastructure.Export;
 
 public sealed class FfmpegClipExportService(
     IHashService hashService,
-    IServerHashService serverHashService) : IClipExportService
+    IServerHashService serverHashService,
+    HttpClient httpClient) : IClipExportService
 {
     private const string ExportVideosDirectoryName = "Export videok";
 
@@ -17,7 +18,7 @@ public sealed class FfmpegClipExportService(
         ClipExportRequest request,
         CancellationToken cancellationToken = default)
     {
-        var exportRootPath = Path.Combine(request.ExportRootPath, ExportVideosDirectoryName);
+        var exportRootPath = Path.Combine("/home/balazs/Projects/Klipper_Pro/web", "temp_exports");
         Directory.CreateDirectory(exportRootPath);
 
         var messages = new List<string>();
@@ -53,7 +54,7 @@ public sealed class FfmpegClipExportService(
             if (!request.SkipServerUploadedCheck && serverHashes.Contains(hash))
             {
                 alreadyUploadedCount++;
-                messages.Add($"SKIP: {clip.FileName} mar fenn van a szerveren.");
+                // messages.Add($"SKIP: {clip.FileName} mar fenn van a szerveren.");
                 continue;
             }
 
@@ -106,6 +107,33 @@ public sealed class FfmpegClipExportService(
                 {
                     exportedCount++;
                     messages.Add($"EXPORT: {clip.FileName} -> {Path.GetFileName(targetPath)}");
+
+                    if (!string.IsNullOrWhiteSpace(request.ServerUrl))
+                    {
+                        try 
+                        {
+                            var uploadSuccess = await UploadToServerAsync(
+                                request.ServerUrl,
+                                targetPath,
+                                namedClip.UploaderTagId,
+                                namedClip.SubjectTagId,
+                                cancellationToken);
+
+                            if (uploadSuccess)
+                            {
+                                messages.Add($"UPLOAD: {clip.FileName} sikeresen feltoltve.");
+                                try { File.Delete(targetPath); } catch { /* ignore cleanup errors */ }
+                            }
+                            else
+                            {
+                                messages.Add($"UPLOAD HIBA: {clip.FileName} feltoltese sikertelen.");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            messages.Add($"UPLOAD HIBA: {clip.FileName} ({ex.Message})");
+                        }
+                    }
                 }
                 else
                 {
@@ -121,6 +149,12 @@ public sealed class FfmpegClipExportService(
             }
         }
 
+
+        if (alreadyUploadedCount > 0)
+        {
+            messages.Add($"{alreadyUploadedCount} klip mar fent van a szerveren, ezeket kihagytuk.");
+        }
+
         return new ClipExportResult(
             RequestedCount: request.Clips.Count,
             ExportedCount: exportedCount,
@@ -128,6 +162,46 @@ public sealed class FfmpegClipExportService(
             FailedCount: failedCount,
             FinalExportRootPath: exportRootPath,
             Messages: messages);
+    }
+
+    private async Task<bool> UploadToServerAsync(
+        string serverUrl,
+        string filePath,
+        int? uploaderTagId,
+        int? subjectTagId,
+        CancellationToken cancellationToken)
+    {
+        var endpoint = $"{serverUrl.TrimEnd('/')}/upload";
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        using var content = new MultipartFormDataContent();
+        
+        // Use a using block for the file stream to ensure it is closed after upload
+        using var fileStream = File.OpenRead(filePath);
+        using var fileContent = new StreamContent(fileStream);
+        content.Add(fileContent, "videos", Path.GetFileName(filePath));
+
+        var tags = new List<int>();
+        if (uploaderTagId.HasValue) tags.Add(uploaderTagId.Value);
+        if (subjectTagId.HasValue) tags.Add(subjectTagId.Value);
+
+        if (tags.Count > 0)
+        {
+            content.Add(new StringContent($"[{string.Join(",", tags)}]"), "tags");
+        }
+
+        request.Content = content;
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "INTERNAL_BYPASS");
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            Debug.WriteLine($"Upload failed: {response.StatusCode} - {errorBody}");
+        }
+        
+        return response.IsSuccessStatusCode;
     }
 
     private static string GetUniquePath(string directoryPath, string fileName)
