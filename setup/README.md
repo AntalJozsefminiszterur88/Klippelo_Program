@@ -66,7 +66,22 @@ Gyorsbillentyűk:
   - `DP-0` — **elsődleges, bal oldal, x 0–1919 — ezt rögzíti az OBS**
   - `HDMI-0` — jobb oldal, x 1920–3839
 - PipeWire hangrendszer (pipewire-pulse kompatibilitással).
-- Külön adathordozó a felvételeknek (a referenciagépen `/media/balazs/Felvételek`).
+- Külön adathordozó a felvételeknek.
+
+A referenciagép lemezei:
+
+| Eszköz | Típus | Partíció | Fájlrendszer | Csatolva | Szerepe |
+|---|---|---|---|---|---|
+| `nvme0n1` KINGSTON SA2000M8500G 466 G | SSD | `nvme0n1p2` | ext4 | `/` | rendszer, home, programok |
+| `sda` TOSHIBA DT01ACA200 1,8 T | HDD | `sda4` „Felvételek" | **NTFS** | `/media/balazs/Felvételek` | **klippek, exportok, Klipper metaadat** |
+| `sdb` TOSHIBA HDWD120 1,8 T | HDD | `sdb2` „HDD(2TB)" | ext4 | `/media/balazs/HDD(2TB)` | egyéb adat |
+
+> A felvételi meghajtó **NTFS** (ntfs-3g, felhasználói térben). Működik — a
+> szükséges atomi felülíró átnevezést (`rename`) is támogatja, amivel a
+> Klipper az annotációs fájlt írja, és a fájlok `balazs:balazs` tulajdonúak
+> lesznek a `user_id=0` mount-opció ellenére. Cserébe lassabb, mint egy natív
+> ext4, és nincsenek rajta valódi Unix jogosultságok. Az `sda` lemezen a régi
+> Windows-partíciók (SYSTEM, Recovery image) is megmaradtak.
 
 Ellenőrzés:
 
@@ -288,13 +303,37 @@ systemctl --user enable --now obs-clip-sorter.service
 
 ## 11. Klipper Pro
 
+A Klipper a metaadatait (beállítások, annotációk, indexképek) alapból az
+`~/.config/Klipper` mappában tárolja, ami a **rendszerlemezen** van. A
+referenciagépen ez át van irányítva a felvételi HDD-re, hogy a videókhoz
+tartozó minden adat egy helyen, egy meghajtón legyen:
+
 ```bash
-cp config/klipper-settings.json ~/.config/Klipper/settings.json
+mkdir -p "/media/balazs/Felvételek/Klipper"
+cp config/klipper-settings.json "/media/balazs/Felvételek/Klipper/settings.json"
+ln -s "/media/balazs/Felvételek/Klipper" ~/.config/Klipper
+
 cd web && ./start.sh          # http://127.0.0.1:5188
 ```
 
-A `settings.json` `sourceRootPath` mezője a klippek gyökere, a `serverUrl` a
-feltöltési szerver.
+**Miért szimlink és nem beállítás:** a metaadat helyét az `AppDataPaths`
+osztály az `ApplicationData` rendszermappából vezeti le, és ugyanezt használja
+az asztali Klipper.App is. Ha csak a webes indítónak adnánk más útvonalat, a
+két felület külön adatbázist látna. A szimlinket viszont minden folyamat
+követi, akárhogyan indul.
+
+A `settings.json` mezői:
+
+| Mező | Jelentés |
+|---|---|
+| `sourceRootPath` | a klippek gyökere, amit a galéria listáz |
+| `exportRootPath` | ide kerülnek a kivágott, feltöltésre váró videók |
+| `serverUrl` | a feltöltési szerver |
+
+> Az indexképek forgólemezről töltődnek, ezért a galéria első megnyitása
+> lassabb, mint SSD-ről lenne. Ez tudatos döntés: minden videóhoz tartozó adat
+> ugyanazon a meghajtón van. Az indexképek bármikor újragenerálhatók a
+> klippekből, tehát nem pótolhatatlanok.
 
 ---
 
@@ -379,6 +418,7 @@ pgrep -c -f obs-clip-sorter.py     # 1 legyen
 | `obs/basic/profiles/Untitled/basic.ini` | `RecFilePath`, `FFFilePath`, `MonitoringDeviceId` |
 | `obs/basic/scenes/Untitled.json` | `DesktopAudioDevice1` és `AuxAudioDevice1` eszközazonosítói |
 | `config/klipper-settings.json` | `sourceRootPath`, `exportRootPath` |
+| `~/.config/Klipper` szimlink | a metaadat célmappája a felvételi meghajtón |
 
 > **Az `exportRootPath` mindig nagy, forgólemezes tárolóra mutasson**, és a
 > `sourceRootPath`-on **kívülre** — különben a Klipper a saját exportjait is
