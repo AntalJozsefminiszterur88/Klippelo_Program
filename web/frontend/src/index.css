@@ -52,7 +52,6 @@ button {
 .app-shell {
   position: relative;
   min-height: 100vh;
-  overflow: hidden;
 }
 
 .backdrop {

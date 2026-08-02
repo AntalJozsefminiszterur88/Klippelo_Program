@@ -20,6 +20,8 @@ export interface ClipItemDto {
   modifiedAtUtc: string
   streamUrl: string
   thumbnailUrl: string
+  uploaderTagId: number | null
+  subjectTagId: number | null
 }
 
 export interface WorkspaceStateDto {
@@ -35,6 +37,9 @@ export interface WorkspaceStateDto {
   statusMessage: string
   folders: FolderItemDto[]
   clips: ClipItemDto[]
+  totalClipsInFolder: number
+  page: number
+  pageSize: number
 }
 
 export interface UpdateSettingsRequest {
@@ -46,6 +51,8 @@ export interface UpdateSettingsRequest {
 export interface SaveAnnotationRequest {
   relativePath: string
   customName: string
+  uploaderTagId?: number | null
+  subjectTagId?: number | null
 }
 
 export interface RenameClipRequest {
@@ -61,6 +68,8 @@ export interface RenameClipResultDto {
 
 export interface ExportRequest {
   forceLocalExport: boolean
+  uploaderTagId?: number | null
+  subjectTagId?: number | null
 }
 
 export interface ExportOperationDto {

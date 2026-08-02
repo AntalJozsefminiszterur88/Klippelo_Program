@@ -37,9 +37,12 @@ async function requestVoid(input: RequestInfo, init?: RequestInit): Promise<void
   }
 }
 
-export function fetchWorkspace(folder?: string | null): Promise<WorkspaceStateDto> {
-  const search = folder ? `?folder=${encodeURIComponent(folder)}` : ''
-  return requestJson<WorkspaceStateDto>(`/api/workspace${search}`)
+export function fetchWorkspace(folder: string | null, page: number, pageSize: number): Promise<WorkspaceStateDto> {
+  const params = new URLSearchParams()
+  if (folder) params.append('folder', folder)
+  params.append('page', page.toString())
+  params.append('pageSize', pageSize.toString())
+  return requestJson<WorkspaceStateDto>(`/api/workspace?${params.toString()}`)
 }
 
 export function updateSettings(request: UpdateSettingsRequest): Promise<WorkspaceStateDto> {
@@ -91,5 +94,11 @@ export function exportNamedClips(request: ExportRequest): Promise<ExportOperatio
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(request),
+  })
+}
+
+export function syncMetadata(): Promise<void> {
+  return requestJson<void>('/api/workspace/sync-metadata', {
+    method: 'POST',
   })
 }

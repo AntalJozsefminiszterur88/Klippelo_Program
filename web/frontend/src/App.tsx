@@ -13,6 +13,7 @@ import {
   exportNamedClips,
   fetchWorkspace,
   saveAnnotation,
+  syncMetadata,
   updateSettings,
 } from './api/client'
 import type { ClipItemDto, ExportOperationDto, SettingsDto } from './api/contracts'
@@ -25,6 +26,9 @@ type ClipContextMenuState = {
   x: number
   y: number
 }
+
+const HungarianNames = ['Balázs', 'Dávid', 'Bence', 'Máté', 'Gergő', 'Tamás', 'Péter', 'László', 'Zoltán', 'András', 'Gábor', 'Attila', 'József', 'János', 'Csaba', 'István', 'Sándor', 'Zsolt', 'Bálint', 'Márk', 'Kristóf', 'Norbert', 'Levente', 'Ádám', 'Roland', 'Richárd', 'Patrik', 'Krisztián', 'Milán', 'Kornél', 'Dániel']
+const defaultUploaderName = 'Balázs'
 
 const allFoldersToken = '__all__'
 
@@ -45,6 +49,8 @@ function App() {
   const queryClient = useQueryClient()
   const [screenMode, setScreenMode] = useState<ScreenMode>('workspace')
   const [currentFolder, setCurrentFolder] = useState<string | null>(allFoldersToken)
+  const [currentPage, setCurrentPage] = useState(1)
+  const CLIPS_PER_PAGE = 42
   const [selectedClipPath, setSelectedClipPath] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<ClipContextMenuState | null>(null)
   const [pendingName, setPendingName] = useState('')
@@ -61,11 +67,17 @@ function App() {
   const pendingDeletedSelectionRef = useRef<string | null | undefined>(undefined)
 
   const workspaceQuery = useQuery({
-    queryKey: ['workspace', currentFolder ?? 'root'],
-    queryFn: () => fetchWorkspace(currentFolder),
+    queryKey: ['workspace', currentFolder ?? 'root', currentPage],
+    queryFn: () => fetchWorkspace(currentFolder, currentPage, CLIPS_PER_PAGE),
   })
 
   const workspace = workspaceQuery.data
+
+
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [currentFolder])
 
   useSourceRootEvents(() => {
     queryClient.invalidateQueries({ queryKey: ['workspace'] })
@@ -113,6 +125,52 @@ function App() {
   )
   const hasPreviousClip = currentClipIndex > 0
   const hasNextClip = workspace ? currentClipIndex >= 0 && currentClipIndex < workspace.clips.length - 1 : false
+
+  const { data: tags = [] } = useQuery({
+    queryKey: ['tags', workspace?.settings.serverUrl],
+    queryFn: async () => {
+      const serverUrl = workspace?.settings.serverUrl
+      if (!serverUrl) return []
+      const res = await fetch(`${serverUrl}/api/tags`)
+      if (!res.ok) return []
+      const data = await res.json()
+      return data.sort((a: any, b: any) => b.usage_count - a.usage_count)
+    },
+    enabled: !!workspace?.settings.serverUrl,
+  })
+
+  const [uploaderTagId, setUploaderTagId] = useState<number | ''>('')
+  const [subjectTagId, setSubjectTagId] = useState<number | ''>('')
+
+  useEffect(() => {
+    if (!selectedClip || tags.length === 0) {
+      setUploaderTagId('')
+      setSubjectTagId('')
+      return
+    }
+
+    if (selectedClip.uploaderTagId) {
+      setUploaderTagId(selectedClip.uploaderTagId)
+    } else {
+      const defaultUploaderTag = tags.find((t: any) => t.name === defaultUploaderName)
+      setUploaderTagId(defaultUploaderTag?.id ?? '')
+    }
+
+    if (selectedClip.subjectTagId) {
+      setSubjectTagId(selectedClip.subjectTagId)
+    } else {
+      const folderName = selectedClip.directoryRelativePath
+      if (folderName) {
+        const folderLower = folderName.toLowerCase()
+        const matchedTag = tags.find((t: any) => folderLower.includes(t.name.toLowerCase()))
+        if (matchedTag) {
+          setSubjectTagId(matchedTag.id)
+          return
+        }
+      }
+      setSubjectTagId('')
+    }
+  }, [selectedClip?.relativePath, tags])
 
   useEffect(() => {
     setPendingName(selectedClip?.assignedName ?? '')
@@ -265,6 +323,13 @@ function App() {
     },
   })
 
+  const syncMetadataMutation = useMutation({
+    mutationFn: syncMetadata,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+    },
+  })
+
   const exportMutation = useMutation({
     mutationFn: exportNamedClips,
     onSuccess: async (result) => {
@@ -272,6 +337,8 @@ function App() {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
     },
   })
+
+  const totalPages = workspace ? Math.ceil(workspace.totalClipsInFolder / CLIPS_PER_PAGE) : 1
 
   const busy =
     workspaceQuery.isLoading ||
@@ -282,6 +349,8 @@ function App() {
     exportMutation.isPending
 
   const exportPreviewMessages = exportResult?.messages.slice(0, 5) ?? []
+
+
   const exportHiddenMessageCount = exportResult
     ? Math.max(0, exportResult.messages.length - exportPreviewMessages.length)
     : 0
@@ -356,6 +425,8 @@ function App() {
     await saveAnnotationMutation.mutateAsync({
       relativePath: selectedClip.relativePath,
       customName: pendingName.trim(),
+      uploaderTagId: uploaderTagId || null,
+      subjectTagId: subjectTagId || null,
     })
   }
 
@@ -372,7 +443,14 @@ function App() {
   }
 
   async function handleExport(forceLocalExport = false) {
-    await exportMutation.mutateAsync({ forceLocalExport })
+    await exportMutation.mutateAsync({ 
+      forceLocalExport,
+      uploaderTagId: uploaderTagId || null,
+    })
+  }
+
+  async function handleSync() {
+    await syncMetadataMutation.mutateAsync()
   }
 
   async function handleRenameClip() {
@@ -472,6 +550,9 @@ function App() {
               <span>Állapot</span>
               <strong>{workspace?.statusMessage ?? 'Betöltés...'}</strong>
             </div>
+            <button className="secondary-button" onClick={handleSync} disabled={busy || syncMetadataMutation.isPending}>
+              {syncMetadataMutation.isPending ? 'Szinkronizálás...' : 'Szinkronizálás'}
+            </button>
             <button className="secondary-button" onClick={handleRefresh} disabled={busy}>
               Frissítés
             </button>
@@ -623,28 +704,68 @@ function App() {
                       </button>
                     </div>
 
-                    <div className="player-footer">
-                      <div className="preview-meta">
-                        <h3>{selectedClip.displayName}</h3>
-                        <p>{selectedClip.fileName}</p>
-                        <div className="meta-row">
+                                        <div className="player-footer-unified card" style={{ padding: '24px 24px 80px 24px', marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '24px', overflow: 'visible' }}>
+                      <div className="preview-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div>
+                          <h3 style={{ margin: 0, fontSize: '1.55rem' }}>{selectedClip.displayName}</h3>
+                          <p style={{ margin: '4px 0 0 0', color: 'var(--text-soft)' }}>{selectedClip.fileName}</p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '16px', color: 'var(--text-soft)', fontSize: '0.9rem' }}>
                           <span>{formatDateTime(selectedClip.modifiedAtUtc)}</span>
                           <span>{formatBytes(selectedClip.sizeBytes)}</span>
                           <span>{selectedClip.directoryRelativePath}</span>
                         </div>
                       </div>
-
-                      <div className="naming-box">
+                      
+                      <div className="controls-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '24px', alignItems: 'end' }}>
                         <label className="field">
-                          <span>Végleges név</span>
-                          <input
-                            value={pendingName}
-                            onChange={(event) => setPendingName(event.target.value)}
-                            placeholder="clutch-1v3-inferno"
-                          />
+                          <span style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--warm)', fontWeight: 700, letterSpacing: '0.1em', marginBottom: '8px', display: 'block' }}>Feltöltő</span>
+                          <select 
+                            value={uploaderTagId} 
+                            onChange={(e) => setUploaderTagId(Number(e.target.value) || '')}
+                            style={{ width: '100%', padding: '12px 16px', fontSize: '15px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text)', outline: 'none', cursor: 'pointer', colorScheme: 'dark', transition: 'border-color 0.2s' }}
+                          >
+                            <option value="">Válassz feltöltőt...</option>
+                            {tags
+                              .filter((t: any) => HungarianNames.includes(t.name))
+                              .map((t: any) => <option key={t.id} value={t.id} style={{ background: '#1e1e1e', color: '#fff' }}>{t.name}</option>)}
+                          </select>
                         </label>
+                        <label className="field">
+                          <span style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--warm)', fontWeight: 700, letterSpacing: '0.1em', marginBottom: '8px', display: 'block' }}>Tárgy</span>
+                          <select 
+                            value={subjectTagId} 
+                            onChange={(e) => setSubjectTagId(Number(e.target.value) || '')}
+                            style={{ width: '100%', padding: '12px 16px', fontSize: '15px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text)', outline: 'none', cursor: 'pointer', colorScheme: 'dark', transition: 'border-color 0.2s' }}
+                          >
+                            <option value="">Válassz tárgyat...</option>
+                            {tags
+                              .filter((t: any) => !HungarianNames.includes(t.name))
+                              .map((t: any) => <option key={t.id} value={t.id} style={{ background: '#1e1e1e', color: '#fff' }}>{t.name}</option>)}
+                          </select>
+                        </label>
+                        <label className="field">
+                          <span style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--warm)', fontWeight: 700, letterSpacing: '0.1em', marginBottom: '8px', display: 'block' }}>Végleges név</span>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              value={pendingName}
+                              onChange={(event) => setPendingName(event.target.value)}
+                              placeholder="clutch-1v3-inferno"
+                              style={{ flex: 1, padding: '12px 16px', fontSize: '15px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text)', outline: 'none' }}
+                            />
+                            <button
+                              className="primary-button"
+                              onClick={handleSaveName}
+                              disabled={!pendingName.trim() || saveAnnotationMutation.isPending}
+                              style={{ whiteSpace: 'nowrap' }}
+                            >
+                              Mentés
+                            </button>
+                          </div>
+                        </label>
+                      </div>
 
-                        <div className="render-actions">
+                      <div className="action-row" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                           <button
                             className="secondary-button"
                             onClick={handleClearName}
@@ -653,20 +774,12 @@ function App() {
                             Név törlése
                           </button>
                           <button
-                            className="primary-button"
-                            onClick={handleSaveName}
-                            disabled={!pendingName.trim() || saveAnnotationMutation.isPending}
-                          >
-                            Név mentése
-                          </button>
-                          <button
                             className="ghost-button"
                             onClick={handleDeleteSelectedClip}
                             disabled={deleteClipMutation.isPending}
                           >
                             Törlés
                           </button>
-                        </div>
                       </div>
                     </div>
                   </>
@@ -854,6 +967,28 @@ function App() {
                   </button>
                 ))}
               </div>
+
+              {totalPages > 1 ? (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', padding: '24px 0' }}>
+                  <button 
+                    className="secondary-button" 
+                    disabled={currentPage === 1} 
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  >
+                    Előző
+                  </button>
+                  <span style={{ display: 'flex', alignItems: 'center', margin: '0 12px', color: 'var(--text-soft)' }}>
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button 
+                    className="secondary-button" 
+                    disabled={currentPage === totalPages} 
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Következő
+                  </button>
+                </div>
+              ) : null}
             </section>
           </>
         )}
