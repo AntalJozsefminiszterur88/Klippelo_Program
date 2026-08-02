@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Biztosítjuk, hogy a helyi binárisok is az útvonalban legyenek (GUI indítás esetén fontos)
+export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"
+
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_DIR="$SCRIPT_DIR/frontend"
