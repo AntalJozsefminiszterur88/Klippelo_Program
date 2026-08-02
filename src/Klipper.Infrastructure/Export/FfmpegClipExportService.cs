@@ -18,7 +18,12 @@ public sealed class FfmpegClipExportService(
         ClipExportRequest request,
         CancellationToken cancellationToken = default)
     {
-        var exportRootPath = Path.Combine("/home/balazs/Projects/Klipper_Pro/web", "temp_exports");
+        // A videók SOHA ne a program forrásmappájába kerüljenek: nagyok, és a
+        // sikertelen feltöltések ott halmozódnának a repóban. A beállításokból
+        // jövő ExportRootPath a mérvadó; ha üres, a rendszer temp mappája.
+        var exportRootPath = string.IsNullOrWhiteSpace(request.ExportRootPath)
+            ? Path.Combine(Path.GetTempPath(), ExportVideosDirectoryName)
+            : Path.Combine(request.ExportRootPath, ExportVideosDirectoryName);
         Directory.CreateDirectory(exportRootPath);
 
         var messages = new List<string>();

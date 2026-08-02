@@ -379,4 +379,10 @@ pgrep -c -f obs-clip-sorter.py     # 1 legyen
 | `obs/basic/profiles/Untitled/basic.ini` | `RecFilePath`, `FFFilePath`, `MonitoringDeviceId` |
 | `obs/basic/scenes/Untitled.json` | `DesktopAudioDevice1` és `AuxAudioDevice1` eszközazonosítói |
 | `config/klipper-settings.json` | `sourceRootPath`, `exportRootPath` |
-| `FfmpegClipExportService.cs` | a bedrótozott `web/temp_exports` útvonal |
+
+> **Az `exportRootPath` mindig nagy, forgólemezes tárolóra mutasson**, és a
+> `sourceRootPath`-on **kívülre** — különben a Klipper a saját exportjait is
+> klippként listázná. A referenciagépen:
+> `sourceRootPath = /media/balazs/Felvételek/OBS klippek`,
+> `exportRootPath = /media/balazs/Felvételek`, tehát az exportok a
+> `/media/balazs/Felvételek/Export videok` mappába kerülnek.
