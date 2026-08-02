@@ -10,16 +10,20 @@ public sealed class ClipWorkspaceService(
     IClipAnnotationStore annotationStore,
     IClipExportService clipExportService,
     IClipThumbnailService thumbnailService,
+    IHashService hashService,
+    IServerHashService serverHashService,
     SourceRootChangeMonitor changeMonitor)
 {
     public const string AllFoldersToken = "__all__";
 
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
+        int page = 1,
+        int pageSize = 42,
         CancellationToken cancellationToken = default)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
-        return await BuildWorkspaceStateAsync(settings, folderRelativePath, cancellationToken);
+        return await BuildWorkspaceStateAsync(settings, folderRelativePath, page, pageSize, cancellationToken);
     }
 
     public async Task<WorkspaceStateDto> UpdateSettingsAsync(
@@ -36,7 +40,7 @@ public sealed class ClipWorkspaceService(
         await settingsStore.SaveAsync(normalizedSettings, cancellationToken);
         await changeMonitor.ConfigureAsync(normalizedSettings.SourceRootPath, cancellationToken);
 
-        return await BuildWorkspaceStateAsync(normalizedSettings, folderRelativePath: null, cancellationToken);
+        return await BuildWorkspaceStateAsync(normalizedSettings, folderRelativePath: null, page: 1, pageSize: 42, cancellationToken);
     }
 
     public async Task SaveAnnotationAsync(
@@ -57,7 +61,9 @@ public sealed class ClipWorkspaceService(
         var annotation = new ClipAnnotation(
             request.RelativePath.Trim(),
             trimmedName,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            request.UploaderTagId,
+            request.SubjectTagId);
 
         await annotationStore.SaveAsync(settings.SourceRootPath, annotation, cancellationToken);
         changeMonitor.MarkChanged("annotation-saved");
@@ -144,6 +150,8 @@ public sealed class ClipWorkspaceService(
 
     public async Task<ExportOperationDto> ExportNamedClipsAsync(
         bool forceLocalExport = false,
+        int? uploaderTagId = null,
+        int? subjectTagId = null,
         CancellationToken cancellationToken = default)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
@@ -162,7 +170,11 @@ public sealed class ClipWorkspaceService(
         var namedClips = allClips
             .Where(clip => annotations.TryGetValue(clip.RelativePath, out var annotation)
                 && !string.IsNullOrWhiteSpace(annotation.CustomName))
-            .Select(clip => new NamedClip(clip, annotations[clip.RelativePath].CustomName))
+            .Select(clip => new NamedClip(
+                clip,
+                annotations[clip.RelativePath].CustomName,
+                annotations[clip.RelativePath].UploaderTagId ?? uploaderTagId,
+                annotations[clip.RelativePath].SubjectTagId))
             .ToList();
 
         if (namedClips.Count == 0)
@@ -212,9 +224,71 @@ public sealed class ClipWorkspaceService(
         return await thumbnailService.GetThumbnailPathAsync(clip, cancellationToken);
     }
 
+    public async Task SyncMetadataAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await settingsStore.LoadAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(settings.ServerUrl))
+        {
+            return;
+        }
+
+        var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
+        var remoteMetadata = await serverHashService.GetUploadedMetadataAsync(settings.ServerUrl, cancellationToken);
+        var annotations = await LoadAndPruneAnnotationsAsync(settings.SourceRootPath, allClips, cancellationToken);
+
+        foreach (var clip in allClips)
+        {
+            // Only sync if no custom name or it matches the default name
+            var hasAnnotation = annotations.TryGetValue(clip.RelativePath, out var annotation);
+            var isUnnamed = !hasAnnotation || string.IsNullOrWhiteSpace(annotation!.CustomName) || annotation.CustomName == clip.DefaultDisplayName;
+
+            if (!isUnnamed)
+            {
+                continue;
+            }
+
+            var hash = await hashService.ComputeHashAsync(clip.FullPath, cancellationToken);
+            if (hash != null && remoteMetadata.TryGetValue(hash, out var metadata))
+            {
+                int? uploaderTagId = null;
+                int? subjectTagId = null;
+
+                foreach (var tag in metadata.Tags)
+                {
+                    if (HungarianNames.Contains(tag.Name))
+                    {
+                        uploaderTagId = tag.Id;
+                    }
+                    else
+                    {
+                        subjectTagId = tag.Id;
+                    }
+                }
+
+                var newAnnotation = new ClipAnnotation(
+                    clip.RelativePath,
+                    metadata.Name,
+                    DateTimeOffset.UtcNow,
+                    uploaderTagId,
+                    subjectTagId);
+
+                await annotationStore.SaveAsync(settings.SourceRootPath, newAnnotation, cancellationToken);
+            }
+        }
+
+        changeMonitor.MarkChanged("metadata-synced");
+    }
+
+    private static readonly HashSet<string> HungarianNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Balázs", "Dávid", "Bence", "Máté", "Gergő", "Tamás", "Péter", "László", "Zoltán", "András", "Gábor", "Attila", "József", "János", "Csaba", "István", "Sándor", "Zsolt", "Bálint", "Márk", "Kristóf", "Norbert", "Levente", "Ádám", "Roland", "Richárd", "Patrik", "Krisztián", "Milán", "Kornél", "Dániel"
+    };
+
     private async Task<WorkspaceStateDto> BuildWorkspaceStateAsync(
         AppSettings settings,
         string? folderRelativePath,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken)
     {
         var settingsDto = new SettingsDto(
@@ -292,7 +366,12 @@ public sealed class ClipWorkspaceService(
                     folder.Name,
                     NormalizeDirectoryRelativePath(folder.RelativePath)))
                 .ToList(),
+            TotalClipsInFolder: orderedClips.Count,
+            Page: page,
+            PageSize: pageSize,
             Clips: orderedClips
+                .Skip((Math.Max(1, page) - 1) * pageSize)
+                .Take(pageSize)
                 .Select(clip =>
                 {
                     annotations.TryGetValue(clip.RelativePath, out var annotation);
@@ -312,7 +391,9 @@ public sealed class ClipWorkspaceService(
                         SizeBytes: clip.SizeBytes,
                         ModifiedAtUtc: clip.ModifiedAtUtc,
                         StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}",
-                        ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}");
+                        ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}",
+                        UploaderTagId: annotation?.UploaderTagId,
+                        SubjectTagId: annotation?.SubjectTagId);
                 })
                 .ToList());
     }
@@ -400,7 +481,10 @@ public sealed class ClipWorkspaceService(
             CanExportNamedClips: false,
             StatusMessage: statusMessage,
             Folders: [],
-            Clips: []);
+            Clips: [],
+            TotalClipsInFolder: 0,
+            Page: 1,
+            PageSize: 42);
     }
 
     private static string ResolveAbsoluteFolderPath(string sourceRootPath, string? folderRelativePath)

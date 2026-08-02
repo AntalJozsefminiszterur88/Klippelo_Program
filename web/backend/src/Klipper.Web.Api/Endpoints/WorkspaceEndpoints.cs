@@ -27,6 +27,10 @@ public static class WorkspaceEndpoints
             .WithName("ExportNamedClips")
             .WithOpenApi();
 
+        group.MapPost("/workspace/sync-metadata", SyncMetadataAsync)
+            .WithName("SyncMetadata")
+            .WithOpenApi();
+
         group.MapPut("/workspace/clips/rename", RenameClipAsync)
             .WithName("RenameClip")
             .WithOpenApi();
@@ -40,12 +44,14 @@ public static class WorkspaceEndpoints
 
     private static async Task<IResult> GetWorkspaceAsync(
         string? folder,
+        int page,
+        int pageSize,
         ClipWorkspaceService workspaceService,
         CancellationToken cancellationToken)
     {
         try
         {
-            var response = await workspaceService.GetWorkspaceStateAsync(folder, cancellationToken);
+            var response = await workspaceService.GetWorkspaceStateAsync(folder, page, pageSize, cancellationToken);
             return Results.Ok(response);
         }
         catch (Exception exception)
@@ -110,14 +116,21 @@ public static class WorkspaceEndpoints
         try
         {
             var forceLocalExport = false;
+            int? uploaderTagId = null;
+            int? subjectTagId = null;
+
             if (httpRequest.HasJsonContentType())
             {
                 var request = await httpRequest.ReadFromJsonAsync<ExportRequestDto>(cancellationToken);
                 forceLocalExport = request?.ForceLocalExport ?? false;
+                uploaderTagId = request?.UploaderTagId;
+                subjectTagId = request?.SubjectTagId;
             }
             
             var response = await workspaceService.ExportNamedClipsAsync(
                 forceLocalExport,
+                uploaderTagId,
+                subjectTagId,
                 cancellationToken);
             return Results.Ok(response);
         }
@@ -152,6 +165,21 @@ public static class WorkspaceEndpoints
         {
             await workspaceService.DeleteClipAsync(relativePath, cancellationToken);
             return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> SyncMetadataAsync(
+        ClipWorkspaceService workspaceService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await workspaceService.SyncMetadataAsync(cancellationToken);
+            return Results.Ok();
         }
         catch (Exception exception)
         {

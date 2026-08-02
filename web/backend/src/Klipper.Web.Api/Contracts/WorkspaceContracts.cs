@@ -19,7 +19,9 @@ public sealed record ClipItemDto(
     long SizeBytes,
     DateTimeOffset ModifiedAtUtc,
     string StreamUrl,
-    string ThumbnailUrl);
+    string ThumbnailUrl,
+    int? UploaderTagId,
+    int? SubjectTagId);
 
 public sealed record WorkspaceStateDto(
     SettingsDto Settings,
@@ -33,7 +35,10 @@ public sealed record WorkspaceStateDto(
     bool CanExportNamedClips,
     string StatusMessage,
     IReadOnlyList<FolderItemDto> Folders,
-    IReadOnlyList<ClipItemDto> Clips);
+    IReadOnlyList<ClipItemDto> Clips,
+    int TotalClipsInFolder,
+    int Page,
+    int PageSize);
 
 public sealed record UpdateSettingsRequest(
     string SourceRootPath,
@@ -42,7 +47,9 @@ public sealed record UpdateSettingsRequest(
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,
-    string CustomName);
+    string CustomName,
+    int? UploaderTagId = null,
+    int? SubjectTagId = null);
 
 public sealed record RenameClipRequest(
     string RelativePath,
@@ -54,7 +61,9 @@ public sealed record RenameClipResultDto(
     string NewFileName);
 
 public sealed record ExportRequestDto(
-    bool ForceLocalExport);
+    bool ForceLocalExport,
+    int? UploaderTagId = null,
+    int? SubjectTagId = null);
 
 public sealed record ExportOperationDto(
     int RequestedCount,
