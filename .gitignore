@@ -14,3 +14,22 @@ build/
 dist/
 
 *.db
+
+# --- Videók: SOHA ne kerüljenek a repóba, csak a program ---
+# A FfmpegClipExportService ide teszi a feltöltésre váró klippeket,
+# és a sikertelen/kihagyott feltöltések itt maradnak (több GB is lehet).
+web/temp_exports/
+exports/
+Exported Videos/
+
+# Videókiterjesztések. FIGYELEM: a *.ts szándékosan NINCS itt, mert
+# a frontend TypeScript fájljai is .ts kiterjesztésűek; a .ts videókat
+# a fenti mappaszabályok fogják el.
+*.mp4
+*.mkv
+*.mov
+*.flv
+*.m4v
+*.avi
+*.webm
+*.wmv
