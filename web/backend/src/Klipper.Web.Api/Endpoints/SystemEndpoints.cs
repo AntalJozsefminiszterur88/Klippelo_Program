@@ -22,35 +22,48 @@ public static class SystemEndpoints
     private static async Task StreamSourceRootEventsAsync(
         HttpContext httpContext,
         SourceRootChangeMonitor changeMonitor,
+        ClientPresenceTracker presence,
         CancellationToken cancellationToken)
     {
         httpContext.Response.Headers.CacheControl = "no-cache";
         httpContext.Response.Headers.Connection = "keep-alive";
         httpContext.Response.ContentType = "text/event-stream";
 
-        var lastSeenRevision = changeMonitor.CurrentRevision;
-        await WriteEventAsync(httpContext, new SourceRootEventDto(
-            Revision: lastSeenRevision,
-            Reason: changeMonitor.LastReason,
-            ChangedAtUtc: changeMonitor.LastChangedAtUtc), cancellationToken);
+        // Amíg ez a kapcsolat él, van nyitva fül. A fül bezárásakor a böngésző
+        // elejti a kapcsolatot, a using pedig kivezeti a jelenlétet -- erre
+        // épül az üresjárati leállás.
+        using var registration = presence.Track();
 
-        while (!cancellationToken.IsCancellationRequested)
+        try
         {
-            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
-
-            if (changeMonitor.CurrentRevision == lastSeenRevision)
-            {
-                await httpContext.Response.WriteAsync(": keep-alive\n\n", cancellationToken);
-                await httpContext.Response.Body.FlushAsync(cancellationToken);
-                continue;
-            }
-
-            lastSeenRevision = changeMonitor.CurrentRevision;
-
+            var lastSeenRevision = changeMonitor.CurrentRevision;
             await WriteEventAsync(httpContext, new SourceRootEventDto(
                 Revision: lastSeenRevision,
                 Reason: changeMonitor.LastReason,
                 ChangedAtUtc: changeMonitor.LastChangedAtUtc), cancellationToken);
+
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+
+                if (changeMonitor.CurrentRevision == lastSeenRevision)
+                {
+                    await httpContext.Response.WriteAsync(": keep-alive\n\n", cancellationToken);
+                    await httpContext.Response.Body.FlushAsync(cancellationToken);
+                    continue;
+                }
+
+                lastSeenRevision = changeMonitor.CurrentRevision;
+
+                await WriteEventAsync(httpContext, new SourceRootEventDto(
+                    Revision: lastSeenRevision,
+                    Reason: changeMonitor.LastReason,
+                    ChangedAtUtc: changeMonitor.LastChangedAtUtc), cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A fül bezárult vagy a szerver áll le: ez a rendes vég, nem hiba.
         }
     }
 

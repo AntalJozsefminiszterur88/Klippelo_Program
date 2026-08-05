@@ -20,7 +20,7 @@ mivel kezelni a kimenetét.
 ```
                     ┌──────────────────────────────────────────┐
    PageUp / PageDown│ OBS Studio (flatpak, replay buffer)      │
-   ────────────────►│  30 mp-es folyamatos puffer               │
+   ────────────────►│  35 mp-es folyamatos puffer               │
                     │  Display Capture: DP-0 (bal monitor)     │
                     │  Desktop Audio: easyeffects_sink.monitor │
                     │  Mikrofon: easyeffects_source            │
@@ -29,6 +29,7 @@ mivel kezelni a kimenetét.
                                    ▼
                     ┌──────────────────────────────────────────┐
                     │ obs_save_15s_replay.lua (OBS szkript)    │
+                    │  PageUp:   az utolsó 30 mp kivágása      │
                     │  PageDown: az utolsó 15 mp kivágása      │
                     │  visszajelző hang a HANGKÁRTYÁRA         │
                     └──────────────┬───────────────────────────┘
@@ -52,8 +53,14 @@ Gyorsbillentyűk:
 
 | Billentyű | Mit csinál |
 |---|---|
-| `PageUp` | A teljes replay puffer (30 mp) mentése |
-| `PageDown` | Mentés + az **utolsó 15 mp** kivágása, a hosszú fájl törlése |
+| `PageUp` | Mentés + a **pontosan utolsó 30 mp** kivágása, a hosszú fájl törlése (az eredeti fájlnéven marad) |
+| `PageDown` | Mentés + a **pontosan utolsó 15 mp** kivágása, a hosszú fájl törlése (`_15s` a névben) |
+
+> A puffer szándékosan 35 mp, nem 30: a replay buffer csak **egész GOP-okat**
+> tud eldobni, ezért a tartalma a (RecRBTime − kulcskocka-táv) és a RecRBTime
+> között fűrészfogazik — 30 mp-es pufferből 25,8–30 mp hosszú klipp jött volna
+> (mérve: 26–29,4 mp, soha nem 30). A 35 mp-es puffer garantáltan ≥ 30,8 mp-et
+> tartalmaz, amiből a szkript ffmpeg-gel vág pontos hosszút.
 
 ---
 
@@ -201,8 +208,8 @@ cp config/obs-clip-sorter.json ~/.config/
 |---|---|
 | `start_obs_replay.sh` | **A fő belépési pont.** Driver-ellenőrzés → enkóder-javítás → EasyEffects bevárása → replay-figyelő → OBS indítás |
 | `obs-driver-guard.sh` | Pótolja a hiányzó NVIDIA GL kiterjesztést, és riaszt, ha nem sikerül |
-| `obs_save_15s_replay.lua` | OBS-szkript: 15 mp-es vágás + visszajelző hang |
-| `obs-clip-sorter.py` | Kategóriamappákba rendezi a klippeket |
+| `obs_save_15s_replay.lua` | OBS-szkript: pontos 30 és 15 mp-es vágás + visszajelző hang |
+| `obs-clip-sorter.py` | Kategóriamappákba rendezi a klippeket. Soha nem áll le hibára, és lemezre menti a függőben lévő klippeket — lásd a csapdák közt |
 | `obs-wrapper.sh` | Régi kézi indító; a feladatát átvette a `start_obs_replay.sh` |
 
 ---
@@ -263,7 +270,7 @@ A `basic.ini` lényeges beállításai (ezek már benne vannak a másolt fájlba
 |---|---|---|
 | `Mode` | `Advanced` | speciális kimeneti mód |
 | `RecRB` | `true` | replay buffer bekapcsolva |
-| `RecRBTime` | `30` | 30 másodperces puffer |
+| `RecRBTime` | `35` | 35 mp-es puffer — **szándékosan több a 30-nál**, lásd a gyorsbillentyűk alatti magyarázatot |
 | `Encoder`, `RecEncoder` | `obs_nvenc_h264_tex` | NVENC hardveres kódolás |
 | `RecFilePath` | `…/OBS klippek/Incoming` | ide kerülnek a nyers klippek |
 | `FPSCommon` | `60` | 60 fps |
@@ -298,6 +305,11 @@ systemctl --user enable --now obs-clip-sorter.service
 > autostart `.desktop`. Ha kézzel indítod, duplikátumot kapsz, és két példány
 > versenyezne ugyanazon a mappán. Mindig `systemctl --user restart
 > obs-clip-sorter.service`. Napló: `journalctl --user -u obs-clip-sorter -f`.
+>
+> Ezért **ne** tegyél a szortírozóhoz autostart `.desktop`-ot. A referenciagépen
+> egy ilyen (`~/.config/autostart/obs-clip-sorter.desktop`) sokáig ott lapult a
+> systemd unit mellett; 2026-08-05-én törölve lett, hogy egyértelmű legyen a
+> gazda.
 
 ---
 
@@ -315,6 +327,38 @@ ln -s "/media/balazs/Felvételek/Klipper" ~/.config/Klipper
 
 cd web && ./start.sh          # http://127.0.0.1:5188
 ```
+
+### Indítás és leállás
+
+A Klipper Pro **kizárólag a parancsikonról indul**, nincs autostartja és nincs
+systemd unitja:
+
+```bash
+cp desktop/Klipper_Web.desktop ~/Desktop/
+```
+
+Három dolog, amit a `web/start.sh` intéz, és ami nem magától értetődő:
+
+- **Nincs konzolablak.** A parancsikonban `Terminal=false`. Ilyenkor a szkript
+  nem tudna hová írni, ezért a teljes kimenet ide megy:
+  `~/.local/state/klipper-pro/start.log`. Ha az indítás vagy a backend elszáll,
+  arról `notify-send` értesítés szól — különben a hiba nyomtalanul eltűnne.
+- **Saját böngészőablak az elsődleges monitoron.** Nem `xdg-open`-nel nyitjuk
+  meg, mert az a meglévő böngészőablakba tenne egy fület: az egyrészt a rossz
+  monitoron nyílna, másrészt összekeveredne a felhasználó többi füle a
+  programmal. Alapból az **Opera** nyitja saját ablakban — nem azért, mert az
+  helyezi el a legjobban (épp ellenkezőleg, lásd a csapdákat), hanem mert a
+  klippek H.264 videóját **ez játssza le a legjobban**; a Firefox Linuxon
+  akadozik rajta. Felülbírálható: `KLIPPER_WEB_BROWSER=google-chrome ./start.sh`.
+- **A backend leáll az utolsó fül bezárásakor.** Nem marad a gépen háttérben
+  futó szerver. A jelzés a már meglévő SSE-kapcsolat
+  (`/api/events/source-root`): amíg él, van nyitva fül.
+
+| `WebUi` beállítás | Alap | Mit csinál |
+|---|---|---|
+| `ShutdownWhenIdle` | `true` | leálljon-e, ha nincs nyitva fül |
+| `IdleShutdownSeconds` | `30` | ennyit vár az utolsó fül bezárása után (egy F5 is elejti a kapcsolatot) |
+| `StartupGraceSeconds` | `90` | ennyit vár induláskor az első csatlakozásra; ha senki nem jön, akkor sem marad futva |
 
 **Miért szimlink és nem beállítás:** a metaadat helyét az `AppDataPaths`
 osztály az `ApplicationData` rendszermappából vezeti le, és ugyanezt használja
@@ -373,22 +417,53 @@ pgrep -c -f obs-clip-sorter.py     # 1 legyen
 
 2. **A `wmctrl -lxG` hibás x koordinátákat ad** (a jobb monitor ablakaira 3840-et
    1920 helyett). Ablakpozícióhoz **mindig** `xdotool getwindowgeometry --shell`.
+   A `wmctrl -i -r` viszont **hexa** ablakazonosítót vár, az `xdotool` pedig
+   decimálisat ad: decimálissal a `wmctrl` 0-val tér vissza, de nem csinál semmit.
+   Konverzió: `printf '0x%08x' "$id"`.
 
-3. **Az OBS a bal, elsődleges monitort (DP-0) rögzíti.** Az OBS naplója írja ki:
+3. **A szortírozó a klippkészítés versenyhelyzetétől omlott össze, és ilyenkor
+   klipp veszett el.** Az OBS Lua szkript a mentés után átnevezi, majd törli a
+   nyers felvételt, így a fájl eltűnhet a szortírozó `scandir` és `stat` hívása
+   között: `FileNotFoundError`, a folyamat kilép. Egy hónap alatt **24-szer**
+   fordult elő. A valódi kár nem az összeomlás volt (a systemd 2 mp alatt
+   visszaindítja), hanem hogy induláskor a `process_existing_on_start: false`
+   miatt az `Incoming`-ban talált fájlok „már láttam" jelölést kaptak, és
+   **soha többé nem lettek elrendezve**. Három dolog javítja:
+   a fájlonkénti feldolgozás hibatűrő, a fő ciklus semmilyen kivételre nem áll
+   le, és a függőben lévő klippek ablak-kontextusa lemezre kerül
+   (`~/.local/state/obs-clip-sorter/pending.json`), így az újraindulás
+   folytatja, ahol abbahagyta. Végső hálóként az `orphan_adopt_seconds` (60)
+   után az is mappába kerül, amiről semmilyen állapot nincs.
+
+4. **Ablakpozíció böngészőnként:** a Chromium-félék (Chrome, Chromium, Brave)
+   futó példány mellett is betartják a `--window-position` kapcsolót, az ablak
+   eleve a jó monitoron nyílik. Az **Opera figyelmen kívül hagyja** (kimérve:
+   `--window-position=0,0` mellett is a második monitoron nyílt), a **Firefoxnak
+   nincs ilyen kapcsolója**, viszont megjegyzi az utolsó ablaka helyét. Ezért az
+   utólagos áthelyezés (`place_on_primary_monitor_if_needed`) nem elhagyható —
+   Operával ez ~300 ms, és láthatóan átugrik az ablak. Ezt tudatosan vállaljuk,
+   mert a videólejátszás fontosabb: a Firefox Linuxon gyengén birkózik meg a
+   klippek H.264 videójával.
+   Áthelyezéskor **ne** méretezz a monitor nyers méretére (1920×1080): a valódi
+   munkaterület a panelek miatt kisebb (1920×1033), és a túlméretezett ablakban
+   a böngésző tartalma levágva jelenik meg, sőt be is fagyhat. A maximalizálást
+   bízd a `wmctrl`-re.
+
+5. **Az OBS a bal, elsődleges monitort (DP-0) rögzíti.** Az OBS naplója írja ki:
    `xshm-input: Geometry 1920x1080 @ 0,0`. A szortírozó `capture_monitor`
    beállításának ezzel kell egyeznie, különben a VLC-felismerés rossz monitort
    figyel.
 
-4. **Az EasyEffects 8.x nem a dconf-ból olvas**, hanem az `easyeffectsrc`
+6. **Az EasyEffects 8.x nem a dconf-ból olvas**, hanem az `easyeffectsrc`
    fájlból. A dconf-ba írt `process-all-outputs` / `blocklist` kulcsok némán
    hatástalanok.
 
-5. **A `flathub` remote mindkét telepítésben létezik** (system és user), ezért
+7. **A `flathub` remote mindkét telepítésben létezik** (system és user), ezért
    minden `flatpak` parancsnál meg kell adni a `--system` vagy `--user`
    kapcsolót — enélkül a flatpak visszakérdez, és nem-interaktív futásban
    elhasal.
 
-6. **A Klipper Pro törli azoknak a klippeknek a nevét, amiknek a fájlja nincs a
+8. **A Klipper Pro törli azoknak a klippeknek a nevét, amiknek a fájlja nincs a
    helyén** (`LoadAndPruneAnnotationsAsync`). Az annotációk **relatív útvonal**
    szerint vannak kulcsolva, ezért ha a klippeket az appon kívül mozgatod vagy
    átnevezed, a nevek elvesznek. Ha a klipp fel volt töltve a szerverre, a
@@ -397,7 +472,7 @@ pgrep -c -f obs-clip-sorter.py     # 1 legyen
    **Mozgatás előtt mindig legyen mentés a `~/.config/Klipper/annotations/`
    mappáról.**
 
-7. **A klippek elnevezése és a szortírozás sorrendje számít.** A szortírozó a
+9. **A klippek elnevezése és a szortírozás sorrendje számít.** A szortírozó a
    klipp *megjelenésének* pillanatában dönti el a kategóriát az akkor aktív
    ablak alapján — utólag nem javítja.
 

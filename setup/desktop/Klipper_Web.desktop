@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Terminal=false
+Name=Klipper Pro Web
+Comment=Indítja a Klipper Pro webes felületét
+Exec=/home/balazs/Projects/Klipper_Pro/web/start.sh
+Icon=/home/balazs/Projects/Klipper_Pro/icon.ico
+Categories=Development;
+Path=/home/balazs/Projects/Klipper_Pro/web

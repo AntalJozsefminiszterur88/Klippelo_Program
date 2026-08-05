@@ -25,6 +25,8 @@ builder.Services.AddKlipperInfrastructure();
 builder.Services.AddSingleton<SourceRootChangeMonitor>();
 builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
 builder.Services.AddScoped<ClipWorkspaceService>();
+builder.Services.AddSingleton<ClientPresenceTracker>();
+builder.Services.AddHostedService<IdleShutdownHostedService>();
 
 var app = builder.Build();
 
