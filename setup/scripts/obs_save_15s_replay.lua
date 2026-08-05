@@ -2,10 +2,20 @@ obs = obslua
 
 local replay_dir = "/media/balazs/Felvételek/OBS klippek/Incoming"
 local clip_seconds = 15
+local full_clip_seconds = 30
 local hotkey_id = obs.OBS_INVALID_HOTKEY_ID
 
 local function shell_quote(value)
     return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+end
+
+local function file_exists(path)
+    local f = io.open(path, "r")
+    if f then
+        f:close()
+        return true
+    end
+    return false
 end
 
 local function path_without_extension(path)
@@ -52,23 +62,25 @@ local function play_notification_sound()
     os.execute("paplay --device=" .. shell_quote(sound_device) .. " " .. shell_quote(sound_path) .. " &")
 end
 
-local function make_15s_clip(source)
+-- A replay buffer SOHA nem pont annyit tárol, amennyi a RecRBTime: csak egész
+-- GOP-okat tud eldobni, ezért a tartalma a (RecRBTime - kulcskocka-táv) és a
+-- RecRBTime között fűrészfogazik. Emiatt a puffer 35 mp-re van állítva, és
+-- MINDKÉT gomb ffmpeg-gel vágja pontos hosszúra a fájl VÉGÉBŐL.
+-- suffix = "_15s" a rövid klippnek, "" a teljesnek (az visszakapja az eredeti
+-- fájlnevet, hogy a lánc többi tagjának ne változzon semmi).
+local function make_clip(source, seconds, suffix)
     local base, ext = path_without_extension(source)
-    local output = base .. "_15s" .. ext
 
-    -- Biztosítjuk, hogy ne írja felül, ha azonos másodpercben többször mentettünk
+    -- Elsőnek a FORRÁST nevezzük át, hogy (a) az OBS véletlenül se írhassa
+    -- felül, ha ugyanabban a másodpercben újabb mentés történik, és (b) a
+    -- teljes klipp ága fel tudja szabadítani magának az eredeti fájlnevet.
     local counter = 1
-    local f = io.open(output, "r")
-    while f do
-        f:close()
-        output = base .. "_15s_" .. tostring(counter) .. ext
+    local safe_source = base .. "_processing" .. ext
+    while file_exists(safe_source) do
+        safe_source = base .. "_processing_" .. tostring(counter) .. ext
         counter = counter + 1
-        f = io.open(output, "r")
     end
 
-    -- Azonnal átnevezzük a forrásfájlt, hogy az OBS véletlenül se tudja felülírni,
-    -- ha ugyanabban a másodpercben egy újabb mentés történik!
-    local safe_source = base .. "_processing_" .. tostring(counter) .. ext
     local ren_ok, err = os.rename(source, safe_source)
     if ren_ok then
         source = safe_source
@@ -76,16 +88,23 @@ local function make_15s_clip(source)
         obs.script_log(obs.LOG_WARNING, "Could not rename source: " .. tostring(err))
     end
 
+    local output = base .. suffix .. ext
+    counter = 1
+    while file_exists(output) do
+        output = base .. suffix .. "_" .. tostring(counter) .. ext
+        counter = counter + 1
+    end
+
     local cmd = string.format(
         "ffmpeg -hide_banner -loglevel error -y -sseof -%d -i %s -c copy %s",
-        clip_seconds,
+        seconds,
         shell_quote(source),
         shell_quote(output)
     )
 
     local ok = os.execute(cmd)
     if ok == true or ok == 0 then
-        obs.script_log(obs.LOG_INFO, "Created 15s replay clip: " .. output)
+        obs.script_log(obs.LOG_INFO, string.format("Created %ds replay clip: %s", seconds, output))
         play_notification_sound()
         local removed, remove_error = os.remove(source)
         if removed then
@@ -94,7 +113,7 @@ local function make_15s_clip(source)
             obs.script_log(obs.LOG_WARNING, "Could not remove temporary full replay: " .. tostring(remove_error))
         end
     else
-        obs.script_log(obs.LOG_WARNING, "Failed to create 15s replay clip from: " .. source)
+        obs.script_log(obs.LOG_WARNING, string.format("Failed to create %ds replay clip from: %s", seconds, source))
     end
 end
 
@@ -113,31 +132,35 @@ local function on_frontend_event(event)
         return
     end
 
-    if pending_15s_saves <= 0 then
-        play_notification_sound()
-        obs.script_log(obs.LOG_INFO, "Regular replay buffer saved. Played sound.")
-        return
+    local is_full_save = pending_15s_saves <= 0
+    if not is_full_save then
+        pending_15s_saves = pending_15s_saves - 1
     end
-
-    pending_15s_saves = pending_15s_saves - 1
 
     local newest = latest_replay_file()
     if newest == nil then
         obs.script_log(obs.LOG_WARNING, "Could not find saved replay file in: " .. replay_dir)
+        -- A visszajelzés akkor is járjon, ha a vágáshoz nem találtuk meg a fájlt
+        play_notification_sound()
         return
     end
 
-    make_15s_clip(newest)
+    if is_full_save then
+        make_clip(newest, full_clip_seconds, "")
+    else
+        make_clip(newest, clip_seconds, "_15s")
+    end
 end
 
 function script_description()
-    return "Adds a hotkey that saves the current OBS replay buffer, creates a 15 second copy with _15s in the filename, then removes the temporary full replay."
+    return "A replay buffer 35 mp-et tárol, ez a szkript pontos hosszúra vágja a végét: a saját gyorsbillentyűje 15 mp-es klippet készít (_15s a névben), az OBS sima replay-mentése pedig pontosan 30 mp-eset, az eredeti fájlnéven."
 end
 
 function script_properties()
     local props = obs.obs_properties_create()
     obs.obs_properties_add_path(props, "replay_dir", "Replay folder", obs.OBS_PATH_DIRECTORY, nil, replay_dir)
-    obs.obs_properties_add_int(props, "clip_seconds", "Clip seconds", 1, 120, 1)
+    obs.obs_properties_add_int(props, "clip_seconds", "Clip seconds (rövid, PageDown)", 1, 120, 1)
+    obs.obs_properties_add_int(props, "full_clip_seconds", "Clip seconds (teljes, PageUp)", 1, 120, 1)
     obs.obs_properties_add_text(props, "sound_device", "Ding hangeszköz (NEM az OBS által felvett sink)", obs.OBS_TEXT_DEFAULT)
     return props
 end
@@ -145,12 +168,14 @@ end
 function script_defaults(settings)
     obs.obs_data_set_default_string(settings, "replay_dir", replay_dir)
     obs.obs_data_set_default_int(settings, "clip_seconds", clip_seconds)
+    obs.obs_data_set_default_int(settings, "full_clip_seconds", full_clip_seconds)
     obs.obs_data_set_default_string(settings, "sound_device", sound_device)
 end
 
 function script_update(settings)
     replay_dir = obs.obs_data_get_string(settings, "replay_dir")
     clip_seconds = obs.obs_data_get_int(settings, "clip_seconds")
+    full_clip_seconds = obs.obs_data_get_int(settings, "full_clip_seconds")
     sound_device = obs.obs_data_get_string(settings, "sound_device")
 end
 
