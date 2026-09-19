@@ -1,5 +1,6 @@
 import type {
   ExportOperationDto,
+  ExportProgressDto,
   ExportRequest,
   RenameClipRequest,
   RenameClipResultDto,
@@ -95,6 +96,10 @@ export function exportNamedClips(request: ExportRequest): Promise<ExportOperatio
     },
     body: JSON.stringify(request),
   })
+}
+
+export function fetchExportProgress(): Promise<ExportProgressDto> {
+  return requestJson<ExportProgressDto>('/api/workspace/export/progress')
 }
 
 export function syncMetadata(): Promise<void> {

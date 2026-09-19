@@ -11,6 +11,7 @@ import {
   clearAnnotation,
   deleteClip,
   exportNamedClips,
+  fetchExportProgress,
   fetchWorkspace,
   saveAnnotation,
   syncMetadata,
@@ -72,6 +73,13 @@ function App() {
   })
 
   const workspace = workspaceQuery.data
+
+  const exportProgressQuery = useQuery({
+    queryKey: ['export-progress'],
+    queryFn: fetchExportProgress,
+    refetchInterval: 500,
+  })
+  const exportProgress = exportProgressQuery.data
 
 
 
@@ -334,6 +342,7 @@ function App() {
     mutationFn: exportNamedClips,
     onSuccess: async (result) => {
       setExportResult(result)
+      await queryClient.invalidateQueries({ queryKey: ['export-progress'] })
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
     },
   })
@@ -346,12 +355,13 @@ function App() {
     saveAnnotationMutation.isPending ||
     clearAnnotationMutation.isPending ||
     deleteClipMutation.isPending ||
-    exportMutation.isPending
+    exportMutation.isPending ||
+    exportProgress?.isRunning === true
 
   const exportMessages = exportResult?.messages ?? []
 
   const canForceExport =
-    !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !exportMutation.isPending
+    !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !exportMutation.isPending && !exportProgress?.isRunning
 
   function handleFolderOpen(relativePath: string | null) {
     pendingScrollRestoreRef.current = window.scrollY
@@ -816,16 +826,37 @@ function App() {
 
                 <div className="render-status-box">
                   <span className="mini-label">Folyamatállapot</span>
-                  <p>{workspace?.statusMessage ?? 'Betöltés...'}</p>
+                  <p>{exportProgress?.isRunning ? exportProgress.message : (workspace?.statusMessage ?? 'Betöltés...')}</p>
+                  <div className="render-progress-row">
+                    <div
+                      className={`render-progress-track ${exportProgress?.isRunning ? 'active' : ''}`}
+                      role="progressbar"
+                      aria-label="Renderelés állapota"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={exportProgress?.percent ?? 0}
+                    >
+                      <div
+                        className="render-progress-fill"
+                        style={{ width: `${exportProgress?.percent ?? 0}%` }}
+                      />
+                    </div>
+                    <strong>{exportProgress?.percent ?? 0}%</strong>
+                  </div>
+                  {exportProgress?.isRunning && exportProgress.total > 0 ? (
+                    <span className="progress-detail">
+                      {exportProgress.completed}/{exportProgress.total} kész
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="render-actions render-actions-vertical">
                   <button
                     className="primary-button"
                     onClick={() => handleExport(false)}
-                    disabled={!workspace?.canExportNamedClips || exportMutation.isPending}
+                    disabled={!workspace?.canExportNamedClips || exportMutation.isPending || exportProgress?.isRunning}
                   >
-                    Renderelés indítása
+                    {exportProgress?.isRunning ? 'Folyamatban…' : 'Renderelés indítása'}
                   </button>
                   <button
                     className="secondary-button"

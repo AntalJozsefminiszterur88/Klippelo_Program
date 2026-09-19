@@ -152,7 +152,8 @@ public sealed class ClipWorkspaceService(
         bool forceLocalExport = false,
         int? uploaderTagId = null,
         int? subjectTagId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<ClipExportProgress>? progress = null)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
@@ -179,6 +180,8 @@ public sealed class ClipWorkspaceService(
 
         if (namedClips.Count == 0)
         {
+            progress?.Report(new ClipExportProgress(
+                "completed", "Nincs renderelhető, elnevezett klip.", 100, 0, 0));
             return new ExportOperationDto(
                 RequestedCount: 0,
                 ExportedCount: 0,
@@ -195,7 +198,7 @@ public sealed class ClipWorkspaceService(
             Clips: namedClips,
             SkipServerUploadedCheck: forceLocalExport || string.IsNullOrWhiteSpace(settings.ServerUrl));
 
-        var result = await clipExportService.ExportAsync(request, cancellationToken);
+        var result = await clipExportService.ExportAsync(request, cancellationToken, progress);
         changeMonitor.MarkChanged("export-completed");
 
         return new ExportOperationDto(

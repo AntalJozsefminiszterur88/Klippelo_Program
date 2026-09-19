@@ -27,6 +27,11 @@ public static class WorkspaceEndpoints
             .WithName("ExportNamedClips")
             .WithOpenApi();
 
+        group.MapGet("/workspace/export/progress", (ExportProgressTracker progress) =>
+                Results.Ok(progress.Current))
+            .WithName("GetExportProgress")
+            .WithOpenApi();
+
         group.MapPost("/workspace/sync-metadata", SyncMetadataAsync)
             .WithName("SyncMetadata")
             .WithOpenApi();
@@ -111,7 +116,10 @@ public static class WorkspaceEndpoints
     private static async Task<IResult> ExportAsync(
         Microsoft.AspNetCore.Http.HttpRequest httpRequest,
         ClipWorkspaceService workspaceService,
-        CancellationToken cancellationToken)
+        ClientPresenceTracker presence,
+        ExportProgressTracker progress,
+        IHostApplicationLifetime lifetime,
+        CancellationToken requestCancellationToken)
     {
         try
         {
@@ -121,21 +129,30 @@ public static class WorkspaceEndpoints
 
             if (httpRequest.HasJsonContentType())
             {
-                var request = await httpRequest.ReadFromJsonAsync<ExportRequestDto>(cancellationToken);
+                var request = await httpRequest.ReadFromJsonAsync<ExportRequestDto>(requestCancellationToken);
                 forceLocalExport = request?.ForceLocalExport ?? false;
                 uploaderTagId = request?.UploaderTagId;
                 subjectTagId = request?.SubjectTagId;
             }
-            
+
+            // A HTTP-kérés megszakadása (bezárt/újratöltött böngészőfül) nem
+            // hagyhat félbe egy már elindított exportot vagy batch-feltöltést.
+            // Csak a teljes alkalmazás szabályos leállítása szakíthatja meg.
+            using var operation = presence.TrackOperation();
+            progress.Begin();
             var response = await workspaceService.ExportNamedClipsAsync(
                 forceLocalExport,
                 uploaderTagId,
                 subjectTagId,
-                cancellationToken);
+                lifetime.ApplicationStopping,
+                progress);
+            progress.Finish(response.FailedCount == 0,
+                response.FailedCount == 0 ? null : $"{response.FailedCount} klipnél hiba történt.");
             return Results.Ok(response);
         }
         catch (Exception exception)
         {
+            progress.Finish(false, exception.Message);
             return ToProblem(exception);
         }
     }

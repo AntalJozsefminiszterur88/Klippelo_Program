@@ -18,17 +18,22 @@ public sealed class FfmpegClipExportService(
 
     public async Task<ClipExportResult> ExportAsync(
         ClipExportRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<ClipExportProgress>? progress = null)
     {
         await exportLock.WaitAsync(cancellationToken);
-        try { return await ExportCoreAsync(request, cancellationToken); }
+        try { return await ExportCoreAsync(request, cancellationToken, progress); }
         finally { exportLock.Release(); }
     }
 
     private async Task<ClipExportResult> ExportCoreAsync(
         ClipExportRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken,
+        IProgress<ClipExportProgress>? progress)
     {
+        var totalClips = request.Clips.Count;
+        progress?.Report(new ClipExportProgress(
+            "preparing", "A kliplista és a szerver állapotának ellenőrzése…", 1, 0, totalClips));
         // A videók SOHA ne a program forrásmappájába kerüljenek: nagyok, és a
         // sikertelen feltöltések ott halmozódnának a repóban. A beállításokból
         // jövő ExportRootPath a mérvadó; ha üres, a rendszer temp mappája.
@@ -50,6 +55,8 @@ public sealed class FfmpegClipExportService(
                 request.ServerUrl,
                 cancellationToken);
         }
+        progress?.Report(new ClipExportProgress(
+            "preparing", "A videók előkészítése a rendereléshez…", 5, 0, totalClips));
         var exportedCount = 0;
         var uploadedCount = 0;
         var pendingUploads = new List<ClipUploadFile>();
@@ -57,11 +64,19 @@ public sealed class FfmpegClipExportService(
         var failedCount = 0;
 
         var confirmedHashes = new HashSet<string>(serverHashes, StringComparer.OrdinalIgnoreCase);
-        foreach (var namedClip in request.Clips)
+        for (var clipIndex = 0; clipIndex < totalClips; clipIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            var namedClip = request.Clips[clipIndex];
             var clip = namedClip.Clip;
+            var itemNumber = clipIndex + 1;
+            progress?.Report(new ClipExportProgress(
+                "hashing",
+                $"{itemNumber}/{totalClips} – ellenőrzés: {namedClip.CustomName}",
+                5 + (clipIndex * 40 / Math.Max(1, totalClips)),
+                clipIndex,
+                totalClips));
             string? hash;
             try { hash = await hashService.ComputeHashAsync(clip.FullPath, cancellationToken); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -81,6 +96,12 @@ public sealed class FfmpegClipExportService(
             {
                 alreadyUploadedCount++;
                 // messages.Add($"SKIP: {clip.FileName} mar fenn van a szerveren.");
+                progress?.Report(new ClipExportProgress(
+                    "rendering",
+                    $"{itemNumber}/{totalClips} – már fent van, kihagyva: {namedClip.CustomName}",
+                    5 + (itemNumber * 40 / Math.Max(1, totalClips)),
+                    itemNumber,
+                    totalClips));
                 continue;
             }
 
@@ -126,6 +147,12 @@ public sealed class FfmpegClipExportService(
             {
                 if (reusablePath is null)
                 {
+                    progress?.Report(new ClipExportProgress(
+                        "rendering",
+                        $"{itemNumber}/{totalClips} – renderelés: {namedClip.CustomName}",
+                        5 + (clipIndex * 40 / Math.Max(1, totalClips)),
+                        clipIndex,
+                        totalClips));
                     using var process = Process.Start(startInfo)
                         ?? throw new InvalidOperationException("Az ffmpeg folyamat nem indult el.");
                     var standardErrorTask = process.StandardError.ReadToEndAsync(cancellationToken);
@@ -156,6 +183,12 @@ public sealed class FfmpegClipExportService(
                 }
                 else
                 {
+                    progress?.Report(new ClipExportProgress(
+                        "rendering",
+                        $"{itemNumber}/{totalClips} – a kész render újrafelhasználása: {namedClip.CustomName}",
+                        5 + (clipIndex * 40 / Math.Max(1, totalClips)),
+                        clipIndex,
+                        totalClips));
                     messages.Add($"ÚJRAFELHASZNÁLÁS: {Path.GetFileName(targetPath)} (korábban elkészült export)");
                 }
                 exportedCount++;
@@ -166,6 +199,12 @@ public sealed class FfmpegClipExportService(
                         namedClip.UploaderTagId, namedClip.SubjectTagId));
                     confirmedHashes.Add(hash);
                 }
+                progress?.Report(new ClipExportProgress(
+                    "rendering",
+                    $"{itemNumber}/{totalClips} – render kész: {namedClip.CustomName}",
+                    5 + (itemNumber * 40 / Math.Max(1, totalClips)),
+                    itemNumber,
+                    totalClips));
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -186,7 +225,23 @@ public sealed class FfmpegClipExportService(
         {
             try
             {
-                await uploadService.UploadAsync(request.ServerUrl, pendingUploads, cancellationToken);
+                progress?.Report(new ClipExportProgress(
+                    "uploading", $"0/{pendingUploads.Count} – feltöltés előkészítése…", 45, 0, pendingUploads.Count));
+                var uploadProgress = progress is null
+                    ? null
+                    : new InlineProgress<ClipUploadProgress>(value =>
+                    {
+                        var ratio = value.TotalBytes <= 0
+                            ? (double)value.CompletedFiles / Math.Max(1, value.TotalFiles)
+                            : (double)value.UploadedBytes / value.TotalBytes;
+                        progress.Report(new ClipExportProgress(
+                            value.Phase,
+                            value.Message,
+                            45 + (int)Math.Round(Math.Clamp(ratio, 0, 1) * 50),
+                            value.CompletedFiles,
+                            value.TotalFiles));
+                    });
+                await uploadService.UploadAsync(request.ServerUrl, pendingUploads, cancellationToken, uploadProgress);
                 uploadedCount = pendingUploads.Count;
                 messages.Add($"CSOMAG FELTÖLTVE: mind a(z) {uploadedCount} klip sikeresen mentve a szerveren.");
                 foreach (var file in pendingUploads)
@@ -214,6 +269,13 @@ public sealed class FfmpegClipExportService(
             messages.Add($"{alreadyUploadedCount} klip mar fent van a szerveren, ezeket kihagytuk.");
         }
 
+        progress?.Report(new ClipExportProgress(
+            failedCount == 0 ? "completed" : "failed",
+            failedCount == 0 ? "A renderelés és feltöltés elkészült." : $"A művelet {failedCount} hibával fejeződött be.",
+            100,
+            totalClips,
+            totalClips));
+
         return new ClipExportResult(
             RequestedCount: request.Clips.Count,
             ExportedCount: exportedCount,
@@ -222,6 +284,11 @@ public sealed class FfmpegClipExportService(
             FinalExportRootPath: exportRootPath,
             Messages: messages,
             UploadedCount: uploadedCount);
+    }
+
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     private static string GetUniquePath(string directoryPath, string fileName)

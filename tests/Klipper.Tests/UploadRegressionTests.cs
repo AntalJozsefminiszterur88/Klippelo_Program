@@ -179,7 +179,9 @@ public sealed class UploadRegressionTests : IDisposable
         public List<string> Paths { get; } = [];
         public Func<IReadOnlyList<ClipUploadFile>, CancellationToken, Task> Action { get; set; } = (_, _) => Task.CompletedTask;
         public int Calls { get; private set; }
-        public Task UploadAsync(string serverUrl, IReadOnlyList<ClipUploadFile> files, CancellationToken cancellationToken = default)
+        public Task UploadAsync(string serverUrl, IReadOnlyList<ClipUploadFile> files,
+            CancellationToken cancellationToken = default,
+            IProgress<ClipUploadProgress>? progress = null)
         {
             Calls++;
             Paths.AddRange(files.Select(file => file.FilePath));

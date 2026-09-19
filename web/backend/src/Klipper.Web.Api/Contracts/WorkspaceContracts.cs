@@ -74,6 +74,16 @@ public sealed record ExportOperationDto(
     IReadOnlyList<string> Messages,
     int UploadedCount = 0);
 
+public sealed record ExportProgressDto(
+    bool IsRunning,
+    string Phase,
+    string Message,
+    int Percent,
+    int Completed,
+    int Total,
+    DateTimeOffset? StartedAtUtc,
+    DateTimeOffset UpdatedAtUtc);
+
 public sealed record SourceRootEventDto(
     long Revision,
     string Reason,

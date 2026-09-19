@@ -152,7 +152,8 @@ public sealed class ClipWorkspaceServiceTests
 
         public Task<ClipExportResult> ExportAsync(
             ClipExportRequest request,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            IProgress<ClipExportProgress>? progress = null)
         {
             LastRequest = request;
 

@@ -6,5 +6,6 @@ public interface IClipExportService
 {
     Task<ClipExportResult> ExportAsync(
         ClipExportRequest request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IProgress<ClipExportProgress>? progress = null);
 }

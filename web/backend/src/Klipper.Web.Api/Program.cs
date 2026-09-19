@@ -26,6 +26,7 @@ builder.Services.AddSingleton<SourceRootChangeMonitor>();
 builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
 builder.Services.AddScoped<ClipWorkspaceService>();
 builder.Services.AddSingleton<ClientPresenceTracker>();
+builder.Services.AddSingleton<ExportProgressTracker>();
 builder.Services.AddHostedService<IdleShutdownHostedService>();
 
 var app = builder.Build();

@@ -61,7 +61,9 @@ public sealed class IdleShutdownHostedService(
                 return;
             }
 
-            if (presence.ActiveClients > 0)
+            // Egy hosszú export/feltöltés akkor is fusson végig, ha a böngésző
+            // SSE-kapcsolata megszakad vagy a felhasználó közben bezárja a fület.
+            if (presence.ActiveClients > 0 || presence.ActiveOperations > 0)
             {
                 continue;
             }

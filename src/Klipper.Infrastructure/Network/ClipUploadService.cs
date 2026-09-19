@@ -18,7 +18,8 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
     private sealed record BatchManifest(BatchClip[] Clips);
 
     public async Task UploadAsync(string serverUrl, IReadOnlyList<ClipUploadFile> files,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<ClipUploadProgress>? progress = null)
     {
         if (files.Count == 0) return;
         // Canonical ordering and a content-derived UUID let a completely restarted
@@ -37,6 +38,7 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
                 .ToArray())).ToArray());
         var batchId = CreateStableBatchId(manifest);
         var endpoint = $"{serverUrl.TrimEnd('/')}/api/klipper/batches/{batchId}";
+        var totalBytes = manifest.Clips.Sum(file => file.Size);
         using var client = clientFactory.CreateClient(ClientName);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "INTERNAL_BYPASS");
 
@@ -48,26 +50,75 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
                 await EnsureSuccessAsync(begin, cancellationToken);
                 var status = await begin.Content.ReadFromJsonAsync<BatchStatus>(cancellationToken)
                     ?? throw new HttpRequestException("Üres csomagállapot érkezett a szervertől.");
-                if (status.Committed) return;
-                var received = new HashSet<string>(status.ReceivedHashes, StringComparer.OrdinalIgnoreCase);
-                foreach (var file in orderedFiles)
+                if (status.Committed)
                 {
+                    progress?.Report(new ClipUploadProgress(
+                        "completed", "A csomag már közzé van téve a szerveren.",
+                        totalBytes, totalBytes, files.Count, files.Count));
+                    return;
+                }
+                var received = new HashSet<string>(status.ReceivedHashes, StringComparer.OrdinalIgnoreCase);
+                var uploadedBeforeCurrent = orderedFiles
+                    .Where(file => received.Contains(file.Hash))
+                    .Sum(file => new FileInfo(file.FilePath).Length);
+                var completedFiles = received.Count(hash => orderedFiles.Any(file =>
+                    string.Equals(file.Hash, hash, StringComparison.OrdinalIgnoreCase)));
+                progress?.Report(new ClipUploadProgress(
+                    "uploading",
+                    $"{completedFiles}/{files.Count} fájl már a szerveren, a feltöltés folytatódik…",
+                    uploadedBeforeCurrent,
+                    totalBytes,
+                    completedFiles,
+                    files.Count));
+
+                for (var fileIndex = 0; fileIndex < orderedFiles.Length; fileIndex++)
+                {
+                    var file = orderedFiles[fileIndex];
                     cancellationToken.ThrowIfCancellationRequested();
                     if (received.Contains(file.Hash)) continue;
+                    var fileLength = new FileInfo(file.FilePath).Length;
+                    var bytesBeforeFile = uploadedBeforeCurrent;
+                    var displayIndex = fileIndex + 1;
+                    progress?.Report(new ClipUploadProgress(
+                        "uploading",
+                        $"{displayIndex}/{files.Count} – feltöltés: {file.DisplayName}",
+                        bytesBeforeFile,
+                        totalBytes,
+                        completedFiles,
+                        files.Count));
                     using var content = new MultipartFormDataContent();
                     await using var stream = File.OpenRead(file.FilePath);
-                    using var video = new StreamContent(stream);
+                    using var video = new ProgressStreamContent(stream, fileLength, bytes =>
+                        progress?.Report(new ClipUploadProgress(
+                            "uploading",
+                            $"{displayIndex}/{files.Count} – feltöltés: {file.DisplayName}",
+                            Math.Min(totalBytes, bytesBeforeFile + bytes),
+                            totalBytes,
+                            completedFiles,
+                            files.Count)));
                     video.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
                     content.Add(video, "video", Path.GetFileName(file.FilePath));
                     using var staged = await client.PostAsync($"{endpoint}/clips/{file.Hash}", content, cancellationToken);
                     await EnsureSuccessAsync(staged, cancellationToken);
+                    uploadedBeforeCurrent += fileLength;
+                    completedFiles++;
                 }
                 // This small request is the only operation that makes any clip visible.
+                progress?.Report(new ClipUploadProgress(
+                    "publishing",
+                    "A teljes csomag ellenőrzése és közzététele…",
+                    totalBytes,
+                    totalBytes,
+                    files.Count,
+                    files.Count));
                 using var commit = await client.PostAsync($"{endpoint}/commit", null, cancellationToken);
                 await EnsureSuccessAsync(commit, cancellationToken);
                 var committed = await commit.Content.ReadFromJsonAsync<BatchStatus>(cancellationToken);
                 if (committed?.Committed != true)
                     throw new HttpRequestException("A szerver nem igazolta vissza a teljes csomag mentését.");
+                progress?.Report(new ClipUploadProgress(
+                    "completed", "A teljes csomag sikeresen közzétéve.",
+                    totalBytes, totalBytes, files.Count, files.Count));
                 return;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -86,6 +137,46 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
                         "Részcsomagot nem teszünk közzé; az exportok megmaradtak. " + error.Message, error);
                 await Task.Delay(TimeSpan.FromSeconds(attempt * 2), cancellationToken);
                 // Reopening the same batch returns its persisted received-file list.
+            }
+        }
+    }
+
+    private sealed class ProgressStreamContent(
+        Stream source,
+        long length,
+        Action<long> report) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            CopyAsync(stream, CancellationToken.None);
+
+        protected override Task SerializeToStreamAsync(
+            Stream stream,
+            TransportContext? context,
+            CancellationToken cancellationToken) => CopyAsync(stream, cancellationToken);
+
+        protected override bool TryComputeLength(out long computedLength)
+        {
+            computedLength = length;
+            return true;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) source.Dispose();
+            base.Dispose(disposing);
+        }
+
+        private async Task CopyAsync(Stream target, CancellationToken cancellationToken)
+        {
+            var buffer = new byte[128 * 1024];
+            long copied = 0;
+            while (true)
+            {
+                var read = await source.ReadAsync(buffer, cancellationToken);
+                if (read == 0) break;
+                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                copied += read;
+                report(copied);
             }
         }
     }

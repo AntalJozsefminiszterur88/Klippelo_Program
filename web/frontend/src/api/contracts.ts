@@ -81,3 +81,14 @@ export interface ExportOperationDto {
   finalExportRootPath: string
   messages: string[]
 }
+
+export interface ExportProgressDto {
+  isRunning: boolean
+  phase: 'idle' | 'preparing' | 'hashing' | 'rendering' | 'uploading' | 'publishing' | 'completed' | 'failed'
+  message: string
+  percent: number
+  completed: number
+  total: number
+  startedAtUtc: string | null
+  updatedAtUtc: string
+}

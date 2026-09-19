@@ -15,6 +15,7 @@ public sealed class ClientPresenceTracker
     private readonly object _gate = new();
 
     private int _activeClients;
+    private int _activeOperations;
     private bool _everConnected;
     private DateTimeOffset _lastChangeUtc = DateTimeOffset.UtcNow;
 
@@ -26,6 +27,21 @@ public sealed class ClientPresenceTracker
             lock (_gate)
             {
                 return _activeClients;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A háttérben futó, megszakíthatatlanul befejezendő műveletek száma.
+    /// Ilyen például a teljes klipcsomag exportja és feltöltése.
+    /// </summary>
+    public int ActiveOperations
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _activeOperations;
             }
         }
     }
@@ -66,6 +82,17 @@ public sealed class ClientPresenceTracker
         return new Registration(this);
     }
 
+    public IDisposable TrackOperation()
+    {
+        lock (_gate)
+        {
+            _activeOperations++;
+            _lastChangeUtc = DateTimeOffset.UtcNow;
+        }
+
+        return new OperationRegistration(this);
+    }
+
     private void Release()
     {
         lock (_gate)
@@ -73,6 +100,19 @@ public sealed class ClientPresenceTracker
             if (_activeClients > 0)
             {
                 _activeClients--;
+            }
+
+            _lastChangeUtc = DateTimeOffset.UtcNow;
+        }
+    }
+
+    private void ReleaseOperation()
+    {
+        lock (_gate)
+        {
+            if (_activeOperations > 0)
+            {
+                _activeOperations--;
             }
 
             _lastChangeUtc = DateTimeOffset.UtcNow;
@@ -87,6 +127,16 @@ public sealed class ClientPresenceTracker
         {
             // Egy kapcsolat kétszeri elengedése ne vigye negatívba a számlálót.
             Interlocked.Exchange(ref _owner, null)?.Release();
+        }
+    }
+
+    private sealed class OperationRegistration(ClientPresenceTracker owner) : IDisposable
+    {
+        private ClientPresenceTracker? _owner = owner;
+
+        public void Dispose()
+        {
+            Interlocked.Exchange(ref _owner, null)?.ReleaseOperation();
         }
     }
 }
