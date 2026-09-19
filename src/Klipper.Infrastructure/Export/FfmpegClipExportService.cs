@@ -10,11 +10,22 @@ namespace Klipper.Infrastructure.Export;
 public sealed class FfmpegClipExportService(
     IHashService hashService,
     IServerHashService serverHashService,
-    HttpClient httpClient) : IClipExportService
+    IClipUploadService uploadService) : IClipExportService
 {
     private const string ExportVideosDirectoryName = "Export videok";
 
+    private readonly SemaphoreSlim exportLock = new(1, 1);
+
     public async Task<ClipExportResult> ExportAsync(
+        ClipExportRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        await exportLock.WaitAsync(cancellationToken);
+        try { return await ExportCoreAsync(request, cancellationToken); }
+        finally { exportLock.Release(); }
+    }
+
+    private async Task<ClipExportResult> ExportCoreAsync(
         ClipExportRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -40,15 +51,25 @@ public sealed class FfmpegClipExportService(
                 cancellationToken);
         }
         var exportedCount = 0;
+        var uploadedCount = 0;
+        var pendingUploads = new List<ClipUploadFile>();
         var alreadyUploadedCount = 0;
         var failedCount = 0;
 
+        var confirmedHashes = new HashSet<string>(serverHashes, StringComparer.OrdinalIgnoreCase);
         foreach (var namedClip in request.Clips)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             var clip = namedClip.Clip;
-            var hash = await hashService.ComputeHashAsync(clip.FullPath, cancellationToken);
+            string? hash;
+            try { hash = await hashService.ComputeHashAsync(clip.FullPath, cancellationToken); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failedCount++;
+                messages.Add($"HASH HIBA: {clip.FileName} ({ex.Message})");
+                continue;
+            }
             if (string.IsNullOrWhiteSpace(hash))
             {
                 failedCount++;
@@ -56,7 +77,7 @@ public sealed class FfmpegClipExportService(
                 continue;
             }
 
-            if (!request.SkipServerUploadedCheck && serverHashes.Contains(hash))
+            if (!request.SkipServerUploadedCheck && confirmedHashes.Contains(hash))
             {
                 alreadyUploadedCount++;
                 // messages.Add($"SKIP: {clip.FileName} mar fenn van a szerveren.");
@@ -70,7 +91,9 @@ public sealed class FfmpegClipExportService(
             Directory.CreateDirectory(exportDirectory);
 
             var sanitizedName = ClipNameSanitizer.Sanitize(namedClip.CustomName, clip.FileName);
-            var targetPath = GetUniquePath(exportDirectory, sanitizedName);
+            var reusablePath = string.IsNullOrWhiteSpace(request.ServerUrl)
+                ? null : PendingExportStore.Find(exportDirectory, clip, hash, sanitizedName);
+            var targetPath = reusablePath ?? GetUniquePath(exportDirectory, sanitizedName);
             var creationTime = clip.ModifiedAtUtc.UtcDateTime.ToString(
                 "yyyy-MM-ddTHH:mm:ssZ",
                 CultureInfo.InvariantCulture);
@@ -101,50 +124,53 @@ public sealed class FfmpegClipExportService(
 
             try
             {
-                using var process = Process.Start(startInfo)
-                    ?? throw new InvalidOperationException("Az ffmpeg folyamat nem indult el.");
-
-                var standardErrorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-                await process.WaitForExitAsync(cancellationToken);
-                var standardError = await standardErrorTask;
-
-                if (process.ExitCode == 0)
+                if (reusablePath is null)
                 {
-                    exportedCount++;
-                    messages.Add($"EXPORT: {clip.FileName} -> {Path.GetFileName(targetPath)}");
-
-                    if (!string.IsNullOrWhiteSpace(request.ServerUrl))
+                    using var process = Process.Start(startInfo)
+                        ?? throw new InvalidOperationException("Az ffmpeg folyamat nem indult el.");
+                    var standardErrorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+                    var standardOutputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+                    try
                     {
-                        try 
+                        await process.WaitForExitAsync(cancellationToken);
+                        await standardOutputTask;
+                        var standardError = await standardErrorTask;
+                        if (process.ExitCode != 0)
                         {
-                            var uploadSuccess = await UploadToServerAsync(
-                                request.ServerUrl,
-                                targetPath,
-                                namedClip.UploaderTagId,
-                                namedClip.SubjectTagId,
-                                cancellationToken);
-
-                            if (uploadSuccess)
-                            {
-                                messages.Add($"UPLOAD: {clip.FileName} sikeresen feltoltve.");
-                                try { File.Delete(targetPath); } catch { /* ignore cleanup errors */ }
-                            }
-                            else
-                            {
-                                messages.Add($"UPLOAD HIBA: {clip.FileName} feltoltese sikertelen.");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            messages.Add($"UPLOAD HIBA: {clip.FileName} ({ex.Message})");
+                            failedCount++;
+                            messages.Add($"FFMPEG HIBA: {clip.FileName} ({standardError.Trim()})");
+                            File.Delete(targetPath);
+                            continue;
                         }
                     }
+                    catch (OperationCanceledException)
+                    {
+                        if (!process.HasExited) process.Kill(entireProcessTree: true);
+                        await process.WaitForExitAsync(CancellationToken.None);
+                        File.Delete(targetPath);
+                        throw;
+                    }
+                    if (!string.IsNullOrWhiteSpace(request.ServerUrl))
+                        PendingExportStore.Save(targetPath, clip, hash, sanitizedName);
+                    messages.Add($"EXPORT: {clip.FileName} -> {Path.GetFileName(targetPath)}");
                 }
                 else
                 {
-                    failedCount++;
-                    messages.Add($"FFMPEG HIBA: {clip.FileName} ({standardError.Trim()})");
+                    messages.Add($"ÚJRAFELHASZNÁLÁS: {Path.GetFileName(targetPath)} (korábban elkészült export)");
                 }
+                exportedCount++;
+
+                if (!string.IsNullOrWhiteSpace(request.ServerUrl))
+                {
+                    pendingUploads.Add(new ClipUploadFile(targetPath, hash, namedClip.CustomName,
+                        namedClip.UploaderTagId, namedClip.SubjectTagId));
+                    confirmedHashes.Add(hash);
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                failedCount++;
+                messages.Add($"FÁJL HIBA: {clip.FileName} ({exception.Message})");
             }
             catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
             {
@@ -152,6 +178,34 @@ public sealed class FfmpegClipExportService(
                 messages.Add($"FFMPEG NEM EROHETO EL: {exception.Message}");
                 break;
             }
+        }
+
+
+        // Never start a remote batch unless every requested new clip exported.
+        if (pendingUploads.Count > 0 && failedCount == 0)
+        {
+            try
+            {
+                await uploadService.UploadAsync(request.ServerUrl, pendingUploads, cancellationToken);
+                uploadedCount = pendingUploads.Count;
+                messages.Add($"CSOMAG FELTÖLTVE: mind a(z) {uploadedCount} klip sikeresen mentve a szerveren.");
+                foreach (var file in pendingUploads)
+                {
+                    try { PendingExportStore.Delete(file.FilePath); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { messages.Add($"TAKARÍTÁS: {file.FilePath} ({ex.Message})"); }
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or IOException or System.Text.Json.JsonException)
+            {
+                failedCount += pendingUploads.Count;
+                messages.Add($"CSOMAG HIBA: {ex.Message} Az exportok megmaradtak; újrapróbálhatod a teljes csomagot.");
+            }
+        }
+        else if (pendingUploads.Count > 0)
+        {
+            messages.Add("CSOMAG MEGSZAKÍTVA: nem készült el minden export, ezért egyetlen klip feltöltését sem indítottuk el.");
         }
 
 
@@ -166,47 +220,8 @@ public sealed class FfmpegClipExportService(
             AlreadyUploadedCount: alreadyUploadedCount,
             FailedCount: failedCount,
             FinalExportRootPath: exportRootPath,
-            Messages: messages);
-    }
-
-    private async Task<bool> UploadToServerAsync(
-        string serverUrl,
-        string filePath,
-        int? uploaderTagId,
-        int? subjectTagId,
-        CancellationToken cancellationToken)
-    {
-        var endpoint = $"{serverUrl.TrimEnd('/')}/upload";
-        
-        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
-        using var content = new MultipartFormDataContent();
-        
-        // Use a using block for the file stream to ensure it is closed after upload
-        using var fileStream = File.OpenRead(filePath);
-        using var fileContent = new StreamContent(fileStream);
-        content.Add(fileContent, "videos", Path.GetFileName(filePath));
-
-        var tags = new List<int>();
-        if (uploaderTagId.HasValue) tags.Add(uploaderTagId.Value);
-        if (subjectTagId.HasValue) tags.Add(subjectTagId.Value);
-
-        if (tags.Count > 0)
-        {
-            content.Add(new StringContent($"[{string.Join(",", tags)}]"), "tags");
-        }
-
-        request.Content = content;
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "INTERNAL_BYPASS");
-
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-        
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            Debug.WriteLine($"Upload failed: {response.StatusCode} - {errorBody}");
-        }
-        
-        return response.IsSuccessStatusCode;
+            Messages: messages,
+            UploadedCount: uploadedCount);
     }
 
     private static string GetUniquePath(string directoryPath, string fileName)

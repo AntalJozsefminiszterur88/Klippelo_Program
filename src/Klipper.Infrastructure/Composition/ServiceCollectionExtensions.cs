@@ -24,6 +24,11 @@ public static class ServiceCollectionExtensions
         {
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+        services.AddHttpClient(ClipUploadService.ClientName, client =>
+        {
+            client.Timeout = ClipUploadService.UploadTimeout;
+        });
+        services.AddSingleton<IClipUploadService, ClipUploadService>();
         services.AddSingleton<IClipExportService, FfmpegClipExportService>();
 
         return services;

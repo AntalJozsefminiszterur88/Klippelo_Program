@@ -1,6 +1,7 @@
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
 using Klipper.Infrastructure.Scanning;
+using Klipper.Infrastructure.Hashing;
 using Klipper.Web.Api.Services;
 
 namespace Klipper.Tests;
@@ -33,6 +34,8 @@ public sealed class ClipWorkspaceServiceTests
                 annotationStore,
                 exportService,
                 new FakeThumbnailService(),
+                new PartialSha1HashService(),
+                new FakeServerHashService(),
                 new SourceRootChangeMonitor(settingsStore));
 
             await service.ExportNamedClipsAsync(forceLocalExport: true);
@@ -50,7 +53,7 @@ public sealed class ClipWorkspaceServiceTests
     }
 
     [Fact]
-    public async Task ExportNamedClipsAsync_WithoutServerUrl_ThrowsWhenForceLocalExportIsDisabled()
+    public async Task ExportNamedClipsAsync_WithoutServerUrl_ExportsLocally()
     {
         var sourceRoot = CreateTempDirectory();
         var exportRoot = CreateTempDirectory();
@@ -74,12 +77,13 @@ public sealed class ClipWorkspaceServiceTests
                 annotationStore,
                 new RecordingClipExportService(),
                 new FakeThumbnailService(),
+                new PartialSha1HashService(),
+                new FakeServerHashService(),
                 new SourceRootChangeMonitor(settingsStore));
 
-            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-                () => service.ExportNamedClipsAsync(forceLocalExport: false));
-
-            Assert.Equal("A hash ellenőrző API URL-je még nincs beállítva.", exception.Message);
+            var result = await service.ExportNamedClipsAsync(forceLocalExport: false);
+            Assert.Equal(1, result.ExportedCount);
+            Assert.Equal(0, result.UploadedCount);
         }
         finally
         {
@@ -160,6 +164,14 @@ public sealed class ClipWorkspaceServiceTests
                 FinalExportRootPath: request.ExportRootPath,
                 Messages: []));
         }
+    }
+
+    private sealed class FakeServerHashService : IServerHashService
+    {
+        public Task<IReadOnlySet<string>> GetUploadedHashesAsync(string serverUrl, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
+        public Task<IReadOnlyDictionary<string, RemoteVideoMetadata>> GetUploadedMetadataAsync(string serverUrl, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<string, RemoteVideoMetadata>>(new Dictionary<string, RemoteVideoMetadata>());
     }
 
     private sealed class FakeThumbnailService : IClipThumbnailService

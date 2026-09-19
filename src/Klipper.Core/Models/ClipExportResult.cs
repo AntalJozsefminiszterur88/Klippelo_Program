@@ -6,4 +6,5 @@ public sealed record ClipExportResult(
     int AlreadyUploadedCount,
     int FailedCount,
     string FinalExportRootPath,
-    IReadOnlyList<string> Messages);
+    IReadOnlyList<string> Messages,
+    int UploadedCount = 0);

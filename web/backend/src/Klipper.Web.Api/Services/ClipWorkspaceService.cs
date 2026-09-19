@@ -204,7 +204,8 @@ public sealed class ClipWorkspaceService(
             result.AlreadyUploadedCount,
             result.FailedCount,
             result.FinalExportRootPath,
-            result.Messages);
+            result.Messages,
+            result.UploadedCount);
     }
 
     public async Task<(string FilePath, string ContentType)> ResolveClipStreamAsync(

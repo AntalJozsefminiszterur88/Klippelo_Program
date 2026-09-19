@@ -71,7 +71,8 @@ public sealed record ExportOperationDto(
     int AlreadyUploadedCount,
     int FailedCount,
     string FinalExportRootPath,
-    IReadOnlyList<string> Messages);
+    IReadOnlyList<string> Messages,
+    int UploadedCount = 0);
 
 public sealed record SourceRootEventDto(
     long Revision,

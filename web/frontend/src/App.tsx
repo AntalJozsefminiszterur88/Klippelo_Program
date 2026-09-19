@@ -348,12 +348,8 @@ function App() {
     deleteClipMutation.isPending ||
     exportMutation.isPending
 
-  const exportPreviewMessages = exportResult?.messages.slice(0, 5) ?? []
+  const exportMessages = exportResult?.messages ?? []
 
-
-  const exportHiddenMessageCount = exportResult
-    ? Math.max(0, exportResult.messages.length - exportPreviewMessages.length)
-    : 0
   const canForceExport =
     !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !exportMutation.isPending
 
@@ -846,19 +842,16 @@ function App() {
                 {exportResult ? (
                   <div className="export-summary">
                     <strong>
-                      {exportResult.exportedCount} export, {exportResult.alreadyUploadedCount} kihagyás,
+                      {exportResult.exportedCount} export, {exportResult.uploadedCount} feltöltés, {exportResult.alreadyUploadedCount} kihagyás,
                       {` ${exportResult.failedCount}`} hiba
                     </strong>
                     <p>{exportResult.finalExportRootPath}</p>
-                    {exportPreviewMessages.length > 0 ? (
+                    {exportMessages.length > 0 ? (
                       <ul className="message-list">
-                        {exportPreviewMessages.map((message) => (
-                          <li key={message}>{message}</li>
+                        {exportMessages.map((message, index) => (
+                          <li key={index}>{message}</li>
                         ))}
                       </ul>
-                    ) : null}
-                    {exportHiddenMessageCount > 0 ? (
-                      <p className="muted">+ {exportHiddenMessageCount} további export üzenet</p>
                     ) : null}
                   </div>
                 ) : null}

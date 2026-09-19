@@ -75,6 +75,7 @@ export interface ExportRequest {
 export interface ExportOperationDto {
   requestedCount: number
   exportedCount: number
+  uploadedCount: number
   alreadyUploadedCount: number
   failedCount: number
   finalExportRootPath: string
