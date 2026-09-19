@@ -33,6 +33,7 @@ public sealed class ClipWorkspaceServiceTests
                 new FileSystemClipBrowserService(),
                 annotationStore,
                 exportService,
+                new FakeClipTrimService(),
                 new FakeThumbnailService(),
                 new PartialSha1HashService(),
                 new FakeServerHashService(),
@@ -76,6 +77,7 @@ public sealed class ClipWorkspaceServiceTests
                 new FileSystemClipBrowserService(),
                 annotationStore,
                 new RecordingClipExportService(),
+                new FakeClipTrimService(),
                 new FakeThumbnailService(),
                 new PartialSha1HashService(),
                 new FakeServerHashService(),
@@ -165,6 +167,14 @@ public sealed class ClipWorkspaceServiceTests
                 FinalExportRootPath: request.ExportRootPath,
                 Messages: []));
         }
+    }
+
+    private sealed class FakeClipTrimService : IClipTrimService
+    {
+        public Task<ClipTrimResult> TrimAsync(
+            ClipTrimRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ClipTrimResult(10, 8, request.Clip.SizeBytes));
     }
 
     private sealed class FakeServerHashService : IServerHashService

@@ -60,6 +60,19 @@ public sealed record RenameClipResultDto(
     string NewRelativePath,
     string NewFileName);
 
+public sealed record TrimClipRequest(
+    string RelativePath,
+    double KeepStartSeconds,
+    double KeepEndSeconds,
+    double? RemoveMiddleStartSeconds = null,
+    double? RemoveMiddleEndSeconds = null);
+
+public sealed record TrimClipResultDto(
+    string RelativePath,
+    double OriginalDurationSeconds,
+    double OutputDurationSeconds,
+    long OutputSizeBytes);
+
 public sealed record ExportRequestDto(
     bool ForceLocalExport,
     int? UploaderTagId = null,

@@ -5,6 +5,8 @@ import type {
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
+  TrimClipRequest,
+  TrimClipResultDto,
   UpdateSettingsRequest,
   WorkspaceStateDto,
 } from './contracts'
@@ -85,6 +87,16 @@ export function renameClip(request: RenameClipRequest): Promise<RenameClipResult
 export function deleteClip(relativePath: string): Promise<void> {
   return requestVoid(`/api/workspace/clips?relativePath=${encodeURIComponent(relativePath)}`, {
     method: 'DELETE',
+  })
+}
+
+export function trimClip(request: TrimClipRequest): Promise<TrimClipResultDto> {
+  return requestJson<TrimClipResultDto>('/api/workspace/clips/trim', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
   })
 }
 

@@ -66,6 +66,21 @@ export interface RenameClipResultDto {
   newFileName: string
 }
 
+export interface TrimClipRequest {
+  relativePath: string
+  keepStartSeconds: number
+  keepEndSeconds: number
+  removeMiddleStartSeconds?: number | null
+  removeMiddleEndSeconds?: number | null
+}
+
+export interface TrimClipResultDto {
+  relativePath: string
+  originalDurationSeconds: number
+  outputDurationSeconds: number
+  outputSizeBytes: number
+}
+
 export interface ExportRequest {
   forceLocalExport: boolean
   uploaderTagId?: number | null

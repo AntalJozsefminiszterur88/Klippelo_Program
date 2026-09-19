@@ -40,6 +40,10 @@ public static class WorkspaceEndpoints
             .WithName("RenameClip")
             .WithOpenApi();
 
+        group.MapPost("/workspace/clips/trim", TrimClipAsync)
+            .WithName("TrimClip")
+            .WithOpenApi();
+
         group.MapDelete("/workspace/clips", DeleteClipAsync)
             .WithName("DeleteClip")
             .WithOpenApi();
@@ -182,6 +186,29 @@ public static class WorkspaceEndpoints
         {
             await workspaceService.DeleteClipAsync(relativePath, cancellationToken);
             return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> TrimClipAsync(
+        TrimClipRequest request,
+        ClipWorkspaceService workspaceService,
+        ClientPresenceTracker presence,
+        IHostApplicationLifetime lifetime)
+    {
+        try
+        {
+            if (presence.ActiveOperations > 0)
+            {
+                throw new InvalidOperationException("Másik export vagy vágás még folyamatban van.");
+            }
+
+            using var operation = presence.TrackOperation();
+            var response = await workspaceService.TrimClipAsync(request, lifetime.ApplicationStopping);
+            return Results.Ok(response);
         }
         catch (Exception exception)
         {

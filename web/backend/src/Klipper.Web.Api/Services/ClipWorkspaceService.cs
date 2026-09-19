@@ -9,6 +9,7 @@ public sealed class ClipWorkspaceService(
     IClipBrowserService clipBrowserService,
     IClipAnnotationStore annotationStore,
     IClipExportService clipExportService,
+    IClipTrimService clipTrimService,
     IClipThumbnailService thumbnailService,
     IHashService hashService,
     IServerHashService serverHashService,
@@ -146,6 +147,28 @@ public sealed class ClipWorkspaceService(
 
         await annotationStore.DeleteAsync(settings.SourceRootPath, clip.RelativePath, cancellationToken);
         changeMonitor.MarkChanged("clip-deleted");
+    }
+
+    public async Task<TrimClipResultDto> TrimClipAsync(
+        TrimClipRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var clip = await ResolveClipAsync(request.RelativePath, cancellationToken);
+        var result = await clipTrimService.TrimAsync(
+            new ClipTrimRequest(
+                clip,
+                request.KeepStartSeconds,
+                request.KeepEndSeconds,
+                request.RemoveMiddleStartSeconds,
+                request.RemoveMiddleEndSeconds),
+            cancellationToken);
+
+        changeMonitor.MarkChanged("clip-trimmed");
+        return new TrimClipResultDto(
+            clip.RelativePath,
+            result.OriginalDurationSeconds,
+            result.OutputDurationSeconds,
+            result.OutputSizeBytes);
     }
 
     public async Task<ExportOperationDto> ExportNamedClipsAsync(
@@ -394,8 +417,8 @@ public sealed class ClipWorkspaceService(
                             : clip.DirectoryRelativePath,
                         SizeBytes: clip.SizeBytes,
                         ModifiedAtUtc: clip.ModifiedAtUtc,
-                        StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}",
-                        ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}",
+                        StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={clip.ModifiedAtUtc.UtcTicks}",
+                        ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={clip.ModifiedAtUtc.UtcTicks}",
                         UploaderTagId: annotation?.UploaderTagId,
                         SubjectTagId: annotation?.SubjectTagId);
                 })
