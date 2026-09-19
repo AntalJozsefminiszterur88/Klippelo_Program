@@ -36,7 +36,11 @@ Napló: $KLIPPER_LOG_FILE"
 trap cleanup_and_report EXIT
 
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# A projektet a /home/balazs/Projects szimbolikus linken és a fizikai
+# /media/.../Projects útvonalon is el lehet érni. Az MSBuild ugyanahhoz a
+# projekthez nem keverheti a két nevet, mert különböző obj/ref útvonalakat
+# képezne belőlük. Mindig a fizikai, kanonikus útvonalról dolgozunk.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 FRONTEND_DIR="$SCRIPT_DIR/frontend"
 BACKEND_PROJECT="$SCRIPT_DIR/backend/src/Klipper.Web.Api/Klipper.Web.Api.csproj"
 BACKEND_DLL="$SCRIPT_DIR/backend/src/Klipper.Web.Api/bin/Debug/net8.0/Klipper.Web.Api.dll"
