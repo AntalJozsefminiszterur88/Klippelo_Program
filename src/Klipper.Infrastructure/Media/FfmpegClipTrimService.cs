@@ -47,6 +47,7 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         var probe = await ProbeAsync(request.Clip.FullPath, cancellationToken);
         var duration = probe.DurationSeconds;
         Validate(request, duration);
+        var originalLastWriteTimeUtc = File.GetLastWriteTimeUtc(request.Clip.FullPath);
 
         var removedMiddleDuration = request.RemoveMiddleStartSeconds.HasValue
             ? request.RemoveMiddleEndSeconds!.Value - request.RemoveMiddleStartSeconds.Value
@@ -72,6 +73,10 @@ public sealed class FfmpegClipTrimService : IClipTrimService
             // Ugyanabban a könyvtárban készült, ezért a sikeres átnevezés
             // atomi: hibás vagy félkész fájl sosem írja felül az eredetit.
             File.Move(tempPath, request.Clip.FullPath, overwrite: true);
+            // A klip készítési idejét az exportáló a fájl módosítási
+            // idejéből égeti a videó metaadatába. A vágás technikai
+            // fájlcseréje ezért nem írhatja át ezt az időpontot.
+            File.SetLastWriteTimeUtc(request.Clip.FullPath, originalLastWriteTimeUtc);
             var finalFile = new FileInfo(request.Clip.FullPath);
             return new ClipTrimResult(duration, outputDuration, finalFile.Length);
         }

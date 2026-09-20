@@ -21,6 +21,8 @@ public sealed class FfmpegClipTrimServiceTests
                 "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", path
             ]);
+            var originalLastWriteTimeUtc = new DateTime(2026, 9, 19, 19, 57, 20, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(path, originalLastWriteTimeUtc);
             var beforeSize = new FileInfo(path).Length;
             var clip = new ClipFile(
                 directory, path, "source.mp4", string.Empty, "source.mp4", ".mp4",
@@ -33,6 +35,7 @@ public sealed class FfmpegClipTrimServiceTests
             Assert.InRange(result.OutputDurationSeconds, 2.4, 2.6);
             Assert.True(File.Exists(path));
             Assert.True(new FileInfo(path).Length > 0);
+            Assert.Equal(originalLastWriteTimeUtc, File.GetLastWriteTimeUtc(path));
             Assert.Empty(Directory.EnumerateFiles(directory, "*.klipper-trim-*"));
 
             var durationText = await RunAsync("ffprobe", [
