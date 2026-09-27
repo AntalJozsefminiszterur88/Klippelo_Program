@@ -9,6 +9,12 @@ export interface FolderItemDto {
   relativePath: string
 }
 
+export interface TagDto {
+  id: number
+  name: string
+  usage_count: number
+}
+
 export interface ClipItemDto {
   relativePath: string
   fileName: string

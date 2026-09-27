@@ -13,5 +13,5 @@ export function useSourceRootEvents(onChange: () => void) {
     return () => {
       eventSource.close()
     }
-  }, [handleChange])
+  }, [])
 }

@@ -508,6 +508,57 @@ button {
   box-shadow: 0 0 0 4px rgba(102, 211, 158, 0.14);
 }
 
+.clip-editor-field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--warm);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.clip-editor-field select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  color-scheme: dark;
+  cursor: pointer;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.clip-editor-field select:focus {
+  border-color: rgba(102, 211, 158, 0.75);
+}
+
+.clip-editor-field option {
+  background: #1e1e1e;
+  color: #fff;
+}
+
+.clip-name-row {
+  display: flex;
+  gap: 8px;
+}
+
+.clip-name-row input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 15px;
+}
+
+.clip-name-row button {
+  white-space: nowrap;
+}
+
 .render-actions {
   display: flex;
   gap: 12px;

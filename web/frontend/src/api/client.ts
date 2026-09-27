@@ -5,6 +5,7 @@ import type {
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
+  TagDto,
   TrimClipRequest,
   TrimClipResultDto,
   UpdateSettingsRequest,
@@ -114,8 +115,13 @@ export function fetchExportProgress(): Promise<ExportProgressDto> {
   return requestJson<ExportProgressDto>('/api/workspace/export/progress')
 }
 
+export async function fetchTags(serverUrl: string): Promise<TagDto[]> {
+  const tags = await requestJson<TagDto[]>(`${serverUrl.replace(/\/$/, '')}/api/tags`)
+  return tags.toSorted((left, right) => right.usage_count - left.usage_count)
+}
+
 export function syncMetadata(): Promise<void> {
-  return requestJson<void>('/api/workspace/sync-metadata', {
+  return requestVoid('/api/workspace/sync-metadata', {
     method: 'POST',
   })
 }
