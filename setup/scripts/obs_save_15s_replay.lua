@@ -48,7 +48,11 @@ local function latest_replay_file()
     return path
 end
 
-local pending_15s_saves = 0
+local short_save_in_progress = false
+local queued_short_saves = 0
+local short_save_started_at = 0
+local max_queued_short_saves = 2
+local save_timeout_seconds = 10
 
 -- A visszajelző hangot KÖZVETLENÜL a hangkártyára játsszuk, megkerülve az
 -- EasyEffects sinket. Az OBS "Desktop Audio" forrása az easyeffects_sink.monitor-t
@@ -117,25 +121,72 @@ local function make_clip(source, seconds, suffix)
     end
 end
 
+local function reset_short_save_queue(reason)
+    local had_work = short_save_in_progress or queued_short_saves > 0
+    short_save_in_progress = false
+    queued_short_saves = 0
+    short_save_started_at = 0
+    if had_work and reason ~= nil then
+        obs.script_log(obs.LOG_WARNING, "15s replay queue cleared: " .. reason)
+    end
+end
+
+local function start_short_save()
+    if not obs.obs_frontend_replay_buffer_active() then
+        reset_short_save_queue("replay buffer is not running")
+        return false
+    end
+
+    short_save_in_progress = true
+    short_save_started_at = os.time()
+    obs.obs_frontend_replay_buffer_save()
+    return true
+end
+
 local function save_15s_replay(pressed)
     if not pressed then
         return
     end
 
-    pending_15s_saves = pending_15s_saves + 1
-    obs.script_log(obs.LOG_INFO, "15s replay save queued. Queue size: " .. tostring(pending_15s_saves))
-    obs.obs_frontend_replay_buffer_save()
+    if not obs.obs_frontend_replay_buffer_active() then
+        obs.script_log(obs.LOG_WARNING, "15s replay ignored: replay buffer is not running")
+        reset_short_save_queue(nil)
+        return
+    end
+
+    if short_save_in_progress then
+        if queued_short_saves >= max_queued_short_saves then
+            obs.script_log(obs.LOG_WARNING, "15s replay ignored: save queue is full")
+            return
+        end
+        queued_short_saves = queued_short_saves + 1
+        obs.script_log(obs.LOG_INFO, "15s replay queued. Waiting: " .. tostring(queued_short_saves))
+        return
+    end
+
+    obs.script_log(obs.LOG_INFO, "15s replay save started")
+    start_short_save()
+end
+
+local function check_short_save_timeout()
+    if short_save_in_progress and os.difftime(os.time(), short_save_started_at) >= save_timeout_seconds then
+        reset_short_save_queue("save event timed out")
+    end
 end
 
 local function on_frontend_event(event)
+    if event == obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_STOPPED then
+        reset_short_save_queue("replay buffer stopped")
+        return
+    end
+
     if event ~= obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED then
         return
     end
 
-    local is_full_save = pending_15s_saves <= 0
-    if not is_full_save then
-        pending_15s_saves = pending_15s_saves - 1
-    end
+    local is_short_save = short_save_in_progress
+    short_save_in_progress = false
+    short_save_started_at = 0
 
     local newest = latest_replay_file()
     if newest == nil then
@@ -145,10 +196,16 @@ local function on_frontend_event(event)
         return
     end
 
-    if is_full_save then
-        make_clip(newest, full_clip_seconds, "")
-    else
+    if is_short_save then
         make_clip(newest, clip_seconds, "_15s")
+    else
+        make_clip(newest, full_clip_seconds, "")
+    end
+
+    if queued_short_saves > 0 then
+        queued_short_saves = queued_short_saves - 1
+        obs.script_log(obs.LOG_INFO, "Starting next queued 15s replay. Waiting: " .. tostring(queued_short_saves))
+        start_short_save()
     end
 end
 
@@ -188,6 +245,12 @@ function script_load(settings)
     end
 
     obs.obs_frontend_add_event_callback(on_frontend_event)
+    obs.timer_add(check_short_save_timeout, 1000)
+end
+
+function script_unload()
+    obs.timer_remove(check_short_save_timeout)
+    reset_short_save_queue(nil)
 end
 
 function script_save(settings)
