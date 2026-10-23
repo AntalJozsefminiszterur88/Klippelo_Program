@@ -1,0 +1,47 @@
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.92fr) minmax(280px, 0.68fr);
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.player-panel,
+.library-panel,
+.settings-layout {
+  padding: 24px;
+}
+
+.render-panel {
+  padding: 20px 18px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.section-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.trim-open-button {
+  color: #082018;
+  background: linear-gradient(135deg, var(--warm), #f0c36b);
+}
+
+.inline-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}

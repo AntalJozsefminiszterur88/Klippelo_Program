@@ -1,0 +1,64 @@
+@media (max-width: 1240px) {
+  .topbar,
+  .settings-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+  }
+
+  .workspace-grid,
+  .settings-grid,
+  .player-footer,
+  .trim-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trim-editor-header {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 820px) {
+  .layout {
+    width: min(100vw - 20px, 100%);
+    padding-top: 20px;
+    padding-bottom: 24px;
+  }
+
+  .topbar,
+  .player-panel,
+  .render-panel,
+  .library-panel,
+  .settings-layout {
+    padding: 18px;
+  }
+
+  .topbar h1 {
+    font-size: 2.2rem;
+  }
+
+  .render-actions,
+  .library-tools,
+  .settings-actions,
+  .meta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .clip-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .video-frame-large video,
+  .empty-state-large {
+    min-height: 280px;
+  }
+
+  .player-nav {
+    font-size: 1.55rem;
+    border-radius: 14px;
+  }
+}

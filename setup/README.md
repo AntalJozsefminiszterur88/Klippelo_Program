@@ -199,6 +199,7 @@ mkdir -p ~/Scripts ~/.local/bin
 cp scripts/start_obs_replay.sh scripts/obs-driver-guard.sh \
    scripts/obs_save_15s_replay.lua ~/Scripts/
 cp scripts/obs-wrapper.sh scripts/obs-clip-sorter.py ~/.local/bin/
+cp -r scripts/klipper_obs_sorter ~/.local/bin/
 chmod +x ~/Scripts/start_obs_replay.sh ~/Scripts/obs-driver-guard.sh \
          ~/.local/bin/obs-wrapper.sh
 cp config/obs-clip-sorter.json ~/.config/
@@ -501,3 +502,10 @@ pgrep -c -f obs-clip-sorter.py     # 1 legyen
 > `sourceRootPath = /media/balazs/Felvételek/OBS klippek`,
 > `exportRootPath = /media/balazs/Felvételek`, tehát az exportok a
 > `/media/balazs/Felvételek/Export videok` mappába kerülnek.
+
+## A szortírozó moduljai
+
+Az `obs-clip-sorter.py` a korábbi belépési pont marad. Az `klipper_obs_sorter/`
+csomag külön kezeli a konfigurációt, az ablakfigyelést, a játék- és
+filmfelismerést, a függő klipek tárolását, a rendezést és a parancssori indítást.
+Telepítéskor a teljes csomagot a belépési pont mellé kell másolni.

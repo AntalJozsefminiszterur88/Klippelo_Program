@@ -1,7 +1,5 @@
-using System.Globalization;
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
-using Klipper.Core.Utilities;
 using Klipper.Infrastructure.Media;
 
 namespace Klipper.Infrastructure.Export;
@@ -104,75 +102,28 @@ public sealed class FfmpegClipExportService(
                 continue;
             }
 
-            var exportDirectory = string.IsNullOrWhiteSpace(clip.DirectoryRelativePath)
-                ? exportRootPath
-                : Path.Combine(exportRootPath, clip.DirectoryRelativePath);
-
-            Directory.CreateDirectory(exportDirectory);
-
-            var sanitizedName = ClipNameSanitizer.Sanitize(namedClip.CustomName, clip.FileName);
-            var reusablePath = string.IsNullOrWhiteSpace(request.ServerUrl)
-                ? null : PendingExportStore.Find(exportDirectory, clip, hash, sanitizedName);
-            var targetPath = reusablePath ?? GetUniquePath(exportDirectory, sanitizedName);
-            var creationTime = clip.ModifiedAtUtc.UtcDateTime.ToString(
-                "yyyy-MM-ddTHH:mm:ssZ",
-                CultureInfo.InvariantCulture);
-
-            var arguments = new[]
-            {
-                "-i", clip.FullPath,
-                "-c", "copy",
-                "-metadata", $"creation_time={creationTime}",
-                "-metadata", $"comment=UMKGL_HASH:{hash}",
-                "-movflags", "+faststart",
-                "-y", targetPath
-            };
-
+            var plan = SingleClipExporter.Prepare(namedClip, hash, exportRootPath, request.ServerUrl);
             try
             {
-                if (reusablePath is null)
+                progress?.Report(new ClipExportProgress(
+                    "rendering", $"{itemNumber}/{totalClips} – {plan.StageMessage}",
+                    5 + (clipIndex * 40 / Math.Max(1, totalClips)), clipIndex, totalClips));
+                try
                 {
-                    progress?.Report(new ClipExportProgress(
-                        "rendering",
-                        $"{itemNumber}/{totalClips} – renderelés: {namedClip.CustomName}",
-                        5 + (clipIndex * 40 / Math.Max(1, totalClips)),
-                        clipIndex,
-                        totalClips));
-                    try
-                    {
-                        await MediaProcessRunner.RunAsync("ffmpeg", arguments, cancellationToken);
-                    }
-                    catch (MediaProcessException exception)
-                    {
-                        failedCount++;
-                        messages.Add($"FFMPEG HIBA: {clip.FileName} ({exception.Message})");
-                        File.Delete(targetPath);
-                        continue;
-                    }
-                    catch
-                    {
-                        File.Delete(targetPath);
-                        throw;
-                    }
-                    if (!string.IsNullOrWhiteSpace(request.ServerUrl))
-                        PendingExportStore.Save(targetPath, clip, hash, sanitizedName);
-                    messages.Add($"EXPORT: {clip.FileName} -> {Path.GetFileName(targetPath)}");
+                    await SingleClipExporter.RenderAsync(plan, cancellationToken);
                 }
-                else
+                catch (MediaProcessException exception)
                 {
-                    progress?.Report(new ClipExportProgress(
-                        "rendering",
-                        $"{itemNumber}/{totalClips} – a kész render újrafelhasználása: {namedClip.CustomName}",
-                        5 + (clipIndex * 40 / Math.Max(1, totalClips)),
-                        clipIndex,
-                        totalClips));
-                    messages.Add($"ÚJRAFELHASZNÁLÁS: {Path.GetFileName(targetPath)} (korábban elkészült export)");
+                    failedCount++;
+                    messages.Add($"FFMPEG HIBA: {clip.FileName} ({exception.Message})");
+                    continue;
                 }
+                messages.Add(plan.ResultMessage);
                 exportedCount++;
 
                 if (!string.IsNullOrWhiteSpace(request.ServerUrl))
                 {
-                    pendingUploads.Add(new ClipUploadFile(targetPath, hash, namedClip.CustomName,
+                    pendingUploads.Add(new ClipUploadFile(plan.TargetPath, hash, namedClip.CustomName,
                         namedClip.UploaderTagId, namedClip.SubjectTagId));
                     confirmedHashes.Add(hash);
                 }
@@ -197,49 +148,10 @@ public sealed class FfmpegClipExportService(
         }
 
 
-        // Never start a remote batch unless every requested new clip exported.
-        if (pendingUploads.Count > 0 && failedCount == 0)
-        {
-            try
-            {
-                progress?.Report(new ClipExportProgress(
-                    "uploading", $"0/{pendingUploads.Count} – feltöltés előkészítése…", 45, 0, pendingUploads.Count));
-                var uploadProgress = progress is null
-                    ? null
-                    : new InlineProgress<ClipUploadProgress>(value =>
-                    {
-                        var ratio = value.TotalBytes <= 0
-                            ? (double)value.CompletedFiles / Math.Max(1, value.TotalFiles)
-                            : (double)value.UploadedBytes / value.TotalBytes;
-                        progress.Report(new ClipExportProgress(
-                            value.Phase,
-                            value.Message,
-                            45 + (int)Math.Round(Math.Clamp(ratio, 0, 1) * 50),
-                            value.CompletedFiles,
-                            value.TotalFiles));
-                    });
-                await uploadService.UploadAsync(request.ServerUrl, pendingUploads, cancellationToken, uploadProgress);
-                uploadedCount = pendingUploads.Count;
-                messages.Add($"CSOMAG FELTÖLTVE: mind a(z) {uploadedCount} klip sikeresen mentve a szerveren.");
-                foreach (var file in pendingUploads)
-                {
-                    try { PendingExportStore.Delete(file.FilePath); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { messages.Add($"TAKARÍTÁS: {file.FilePath} ({ex.Message})"); }
-                }
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or IOException or System.Text.Json.JsonException)
-            {
-                failedCount += pendingUploads.Count;
-                messages.Add($"CSOMAG HIBA: {ex.Message} Az exportok megmaradtak; újrapróbálhatod a teljes csomagot.");
-            }
-        }
-        else if (pendingUploads.Count > 0)
-        {
-            messages.Add("CSOMAG MEGSZAKÍTVA: nem készült el minden export, ezért egyetlen klip feltöltését sem indítottuk el.");
-        }
-
+        var uploadResult = await BatchExportUploader.UploadAsync(uploadService, request.ServerUrl,
+            pendingUploads, failedCount, messages, progress, cancellationToken);
+        uploadedCount = uploadResult.UploadedCount;
+        failedCount += uploadResult.FailedCount;
 
         if (alreadyUploadedCount > 0)
         {
@@ -263,29 +175,4 @@ public sealed class FfmpegClipExportService(
             UploadedCount: uploadedCount);
     }
 
-    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value) => report(value);
-    }
-
-    private static string GetUniquePath(string directoryPath, string fileName)
-    {
-        var targetPath = Path.Combine(directoryPath, fileName);
-        if (!File.Exists(targetPath))
-        {
-            return targetPath;
-        }
-
-        var extension = Path.GetExtension(fileName);
-        var baseName = Path.GetFileNameWithoutExtension(fileName);
-        var counter = 1;
-
-        while (File.Exists(targetPath))
-        {
-            targetPath = Path.Combine(directoryPath, $"{baseName}_{counter}{extension}");
-            counter++;
-        }
-
-        return targetPath;
-    }
 }

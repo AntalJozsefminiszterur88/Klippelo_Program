@@ -1,0 +1,93 @@
+.preview-meta h3 {
+  font-size: 1.55rem;
+}
+
+.meta-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.naming-box {
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field span {
+  color: var(--text-soft);
+  font-size: 0.92rem;
+}
+
+.field input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(2, 8, 10, 0.56);
+  color: #f5f7f3;
+  outline: none;
+}
+
+.field input:focus {
+  border-color: rgba(102, 211, 158, 0.75);
+  box-shadow: 0 0 0 4px rgba(102, 211, 158, 0.14);
+}
+
+.clip-editor-field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--warm);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.clip-editor-field select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  color-scheme: dark;
+  cursor: pointer;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.clip-editor-field select:focus {
+  border-color: rgba(102, 211, 158, 0.75);
+}
+
+.clip-editor-field option {
+  background: #1e1e1e;
+  color: #fff;
+}
+
+.clip-name-row {
+  display: flex;
+  gap: 8px;
+}
+
+.clip-name-row input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 15px;
+}
+
+.clip-name-row button {
+  white-space: nowrap;
+}

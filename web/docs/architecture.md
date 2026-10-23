@@ -92,3 +92,37 @@ a helyi menü és a klipműveletek saját hookot kaptak. A lejátszó mellett a
 `useVideoTrim` kezeli a vágás állapotát, a `ClipTrimEditor` pedig a szerkesztő
 megjelenítését. A vágás megerősítése, folyamatjelzése és hibája a felületen látható;
 siker után az új tartalomverzió automatikusan újratölti a videót.
+
+## Stílusok, export és indítás
+
+Az `index.css` rendezett importlista; a `styles/` könyvtár külön fájlokban
+tartja az alap-, munkatér-, lejátszó-, vágó-, űrlap-, render-, könyvtár-,
+beállítás-, reszponzív és visszajelzési stílusokat. Az importok sorrendje
+megőrzi a korábbi felülírási szabályokat.
+
+Az `FfmpegClipExportService` a teljes csomag vezérlője. A `SingleClipExporter`
+kezeli az egyes klipek célnevét, a korábbi exportok újrafelhasználását és az
+FFmpeg-hívást, a `BatchExportUploader` pedig a csomagfeltöltést, annak állapotát
+és a siker utáni takarítást. A feltöltés továbbra is csak akkor indul, ha minden
+új export elkészült.
+
+A `web/start.sh` marad az asztali parancsikon belépési pontja. A `web/scripts/`
+moduljai külön kezelik a naplózást, a buildellenőrzést, a szerverfolyamatot és
+a böngészőablakot. Az indító a saját könyvtárához képest tölti be őket.
+
+## Asztali mpv lejátszó
+
+Az Avalonia változatban a `MpvVideoPreviewController` a felületet, a
+lejátszási listát és az állapotváltozásokat kapcsolja össze. Az alacsonyabb
+szintű feladatok külön típusokba kerültek:
+
+- `MpvPlayerSession`: a folyamat és az ideiglenes fájlok élettartama.
+- `MpvCommandConnection`: parancsok és a kérésazonosítóhoz tartozó JSON-válaszok.
+- `MpvPlaybackObserver`: lejátszási tulajdonságok figyelése külön kapcsolaton.
+- `MpvIpcTransport`: Unix socket vagy Windows named pipe kapcsolat.
+- `MpvLaunchOptions`: platform, futtatható fájl, argumentumok és billentyűk.
+- `MpvValueReader`: a kapott JSON-értékek és fájlútvonalak kezelése.
+
+A tesztek ablak nélküli mpv-folyamattal ellenőrzik a valódi válaszokat, a
+hibás parancsot, az állapotfigyelést és a kapcsolódás megszakítását. Az mpv
+`error`, `data` és `request_id` JSON-mezői explicit mezőnevekkel vannak leképezve.

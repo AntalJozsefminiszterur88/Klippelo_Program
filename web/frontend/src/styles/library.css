@@ -1,0 +1,137 @@
+.library-panel {
+  margin-top: 20px;
+}
+
+.library-header {
+  margin-bottom: 20px;
+}
+
+.library-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.folder-strip {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.folder-chip {
+  padding: 11px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-soft);
+}
+
+.folder-chip.active {
+  background: rgba(102, 211, 158, 0.16);
+  color: #daf7ea;
+  box-shadow: inset 0 0 0 1px rgba(102, 211, 158, 0.22);
+}
+
+.clip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.clip-card {
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-align: left;
+}
+
+.clip-card.selected {
+  background: rgba(102, 211, 158, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(102, 211, 158, 0.22);
+}
+
+.clip-context-menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 188px;
+  padding: 8px;
+  border-radius: 22px;
+}
+
+.clip-context-action {
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #f5f7f3;
+  text-align: left;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.clip-context-action + .clip-context-action {
+  margin-top: 4px;
+}
+
+.clip-context-action:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.clip-context-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.clip-context-action-danger {
+  color: #ffb1a7;
+}
+
+.clip-context-action-danger:hover {
+  background: rgba(212, 78, 78, 0.18);
+  color: #ffd1cb;
+}
+
+.thumb-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #17323a 0%, #091217 100%);
+}
+
+.thumb-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.status-dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(10, 21, 24, 0.4);
+}
+
+.status-dot.ready {
+  background: var(--accent);
+}
+
+.clip-meta {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.clip-meta strong {
+  font-size: 1rem;
+}

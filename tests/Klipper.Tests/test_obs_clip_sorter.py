@@ -3,6 +3,8 @@
 import importlib.util
 from pathlib import Path
 import sys
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -114,6 +116,21 @@ class SequelRecognitionTests(unittest.TestCase):
         for title in ("Crusader Kings III", "CrusaderKingsIII.exe"):
             with self.subTest(title=title):
                 self.assertIsNone(self.games.match(sorter.WindowContext(window_title=title)))
+
+
+class InstalledEntryPointTests(unittest.TestCase):
+    def test_launcher_finds_its_package_from_another_working_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "bin"
+            target.mkdir()
+            shutil.copy2(SCRIPT, target / SCRIPT.name)
+            shutil.copytree(SCRIPT.parent / "klipper_obs_sorter", target / "klipper_obs_sorter")
+            result = subprocess.run(
+                [sys.executable, "-B", str(target / SCRIPT.name), "--help"],
+                cwd=directory, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("--dump-games", result.stdout)
 
 
 if __name__ == "__main__":
