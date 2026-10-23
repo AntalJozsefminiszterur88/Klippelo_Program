@@ -32,6 +32,14 @@ public static class WorkspaceEndpoints
             .WithName("GetExportProgress")
             .WithOpenApi();
 
+        group.MapPost("/workspace/export/cancel", (ExportProgressTracker progress) =>
+            {
+                progress.Cancel();
+                return Results.Ok(progress.Current);
+            })
+            .WithName("CancelExport")
+            .WithOpenApi();
+
         group.MapPost("/workspace/sync-metadata", SyncMetadataAsync)
             .WithName("SyncMetadata")
             .WithOpenApi();
@@ -72,10 +80,12 @@ public static class WorkspaceEndpoints
     private static async Task<IResult> UpdateSettingsAsync(
         UpdateSettingsRequest request,
         ClipWorkspaceService workspaceService,
+        WorkspaceOperationCoordinator operations,
         CancellationToken cancellationToken)
     {
         try
         {
+            using var operation = operations.Begin();
             var response = await workspaceService.UpdateSettingsAsync(request, cancellationToken);
             return Results.Ok(response);
         }
@@ -122,9 +132,12 @@ public static class WorkspaceEndpoints
         ClipWorkspaceService workspaceService,
         ClientPresenceTracker presence,
         ExportProgressTracker progress,
+        WorkspaceOperationCoordinator operations,
         IHostApplicationLifetime lifetime,
         CancellationToken requestCancellationToken)
     {
+        var ownsOperation = false;
+        var cancellationToken = CancellationToken.None;
         try
         {
             var forceLocalExport = false;
@@ -141,22 +154,35 @@ public static class WorkspaceEndpoints
 
             // A HTTP-kérés megszakadása (bezárt/újratöltött böngészőfül) nem
             // hagyhat félbe egy már elindított exportot vagy batch-feltöltést.
-            // Csak a teljes alkalmazás szabályos leállítása szakíthatja meg.
+            // A felhasználó leállítógombja és az alkalmazás leállítása szakíthatja meg.
+            using var exclusiveOperation = operations.Begin();
             using var operation = presence.TrackOperation();
-            progress.Begin();
+            cancellationToken = progress.Begin(lifetime.ApplicationStopping);
+            ownsOperation = true;
+            for (var seconds = 5; seconds > 0; seconds--)
+            {
+                progress.Report(new Klipper.Core.Models.ClipExportProgress(
+                    "waiting", $"Indítás {seconds} másodperc múlva… A leállítógombbal megszakítható.", 0, 0, 0));
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            }
             var response = await workspaceService.ExportNamedClipsAsync(
                 forceLocalExport,
                 uploaderTagId,
                 subjectTagId,
-                lifetime.ApplicationStopping,
+                cancellationToken,
                 progress);
             progress.Finish(response.FailedCount == 0,
                 response.FailedCount == 0 ? null : $"{response.FailedCount} klipnél hiba történt.");
             return Results.Ok(response);
         }
+        catch (OperationCanceledException) when (ownsOperation && cancellationToken.IsCancellationRequested)
+        {
+            progress.FinishCancelled();
+            return Results.Content("null", "application/json");
+        }
         catch (Exception exception)
         {
-            progress.Finish(false, exception.Message);
+            if (ownsOperation) progress.Finish(false, exception.Message);
             return ToProblem(exception);
         }
     }
@@ -164,10 +190,12 @@ public static class WorkspaceEndpoints
     private static async Task<IResult> RenameClipAsync(
         RenameClipRequest request,
         ClipWorkspaceService workspaceService,
+        WorkspaceOperationCoordinator operations,
         CancellationToken cancellationToken)
     {
         try
         {
+            using var operation = operations.Begin();
             var response = await workspaceService.RenameClipAsync(request, cancellationToken);
             return Results.Ok(response);
         }
@@ -180,10 +208,12 @@ public static class WorkspaceEndpoints
     private static async Task<IResult> DeleteClipAsync(
         string relativePath,
         ClipWorkspaceService workspaceService,
+        WorkspaceOperationCoordinator operations,
         CancellationToken cancellationToken)
     {
         try
         {
+            using var operation = operations.Begin();
             await workspaceService.DeleteClipAsync(relativePath, cancellationToken);
             return Results.NoContent();
         }
@@ -197,15 +227,12 @@ public static class WorkspaceEndpoints
         TrimClipRequest request,
         ClipWorkspaceService workspaceService,
         ClientPresenceTracker presence,
+        WorkspaceOperationCoordinator operations,
         IHostApplicationLifetime lifetime)
     {
         try
         {
-            if (presence.ActiveOperations > 0)
-            {
-                throw new InvalidOperationException("Másik export vagy vágás még folyamatban van.");
-            }
-
+            using var exclusiveOperation = operations.Begin();
             using var operation = presence.TrackOperation();
             var response = await workspaceService.TrimClipAsync(request, lifetime.ApplicationStopping);
             return Results.Ok(response);
@@ -235,6 +262,7 @@ public static class WorkspaceEndpoints
     {
         var statusCode = exception switch
         {
+            WorkspaceBusyException => StatusCodes.Status409Conflict,
             KeyNotFoundException => StatusCodes.Status404NotFound,
             InvalidOperationException => StatusCodes.Status400BadRequest,
             DirectoryNotFoundException => StatusCodes.Status400BadRequest,

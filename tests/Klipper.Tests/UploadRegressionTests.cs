@@ -150,7 +150,7 @@ public sealed class UploadRegressionTests : IDisposable
         var bytes = new byte[5 * 1024 * 1024 + 10];
         Random.Shared.NextBytes(bytes);
         await File.WriteAllBytesAsync(path, bytes);
-        var service = new PartialSha1HashService();
+        var service = new PartialSha1HashService(Path.Combine(root, "hash-cache"));
         var expected = Convert.ToHexString(SHA1.HashData(bytes.AsSpan(0, 5 * 1024 * 1024))).ToLowerInvariant();
         Assert.Equal(expected, await service.ComputeHashAsync(path));
         Assert.Equal(expected, await service.ComputeHashAsync(path));

@@ -16,6 +16,24 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
         ".m4v"
     };
 
+    public Task<ClipFile> GetClipAsync(string rootPath, string relativePath,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var root = NormalizeExistingDirectory(rootPath);
+        var path = ClipPathResolver.ResolveFile(root, relativePath.Trim());
+        var file = new FileInfo(path);
+        if (!file.Exists || !SupportedExtensions.Contains(file.Extension))
+            throw new KeyNotFoundException($"A klip nem található: {relativePath}");
+        return Task.FromResult(CreateClip(root, file));
+    }
+
+    private static ClipFile CreateClip(string root, FileInfo file) => new(
+        root, file.FullName, NormalizeRelativePath(Path.GetRelativePath(root, file.FullName)),
+        NormalizeDirectoryRelativePath(Path.GetRelativePath(root, file.DirectoryName ?? root)),
+        file.Name, file.Extension, file.Length, new DateTimeOffset(file.LastWriteTimeUtc))
+        { CreatedAtUtcTicks = file.CreationTimeUtc.Ticks };
+
     public Task<ClipDirectorySnapshot> GetDirectorySnapshotAsync(
         string rootPath,
         string? currentPath = null,
@@ -43,16 +61,7 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
             .Select(path => new FileInfo(path))
             .Where(file => SupportedExtensions.Contains(file.Extension))
             .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(file => new ClipFile(
-                RootPath: normalizedRoot,
-                FullPath: file.FullName,
-                RelativePath: NormalizeRelativePath(Path.GetRelativePath(normalizedRoot, file.FullName)),
-                DirectoryRelativePath: NormalizeDirectoryRelativePath(
-                    Path.GetRelativePath(normalizedRoot, file.DirectoryName ?? normalizedRoot)),
-                FileName: file.Name,
-                Extension: file.Extension,
-                SizeBytes: file.Length,
-                ModifiedAtUtc: new DateTimeOffset(file.LastWriteTimeUtc)))
+            .Select(file => CreateClip(normalizedRoot, file))
             .ToList();
 
         var snapshot = new ClipDirectorySnapshot(
@@ -76,16 +85,7 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
             .Select(path => new FileInfo(path))
             .Where(file => SupportedExtensions.Contains(file.Extension))
             .OrderBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
-            .Select(file => new ClipFile(
-                RootPath: normalizedRoot,
-                FullPath: file.FullName,
-                RelativePath: NormalizeRelativePath(Path.GetRelativePath(normalizedRoot, file.FullName)),
-                DirectoryRelativePath: NormalizeDirectoryRelativePath(
-                    Path.GetRelativePath(normalizedRoot, file.DirectoryName ?? normalizedRoot)),
-                FileName: file.Name,
-                Extension: file.Extension,
-                SizeBytes: file.Length,
-                ModifiedAtUtc: new DateTimeOffset(file.LastWriteTimeUtc)))
+            .Select(file => CreateClip(normalizedRoot, file))
             .ToList();
 
         return Task.FromResult<IReadOnlyList<ClipFile>>(clips);

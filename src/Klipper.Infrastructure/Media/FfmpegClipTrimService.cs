@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Klipper.Core.Abstractions;
@@ -62,7 +60,7 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         try
         {
             var arguments = BuildArguments(request, probe.HasAudio, tempPath);
-            await RunProcessAsync("ffmpeg", arguments, cancellationToken);
+            await MediaProcessRunner.RunAsync("ffmpeg", arguments, cancellationToken);
 
             var output = new FileInfo(tempPath);
             if (!output.Exists || output.Length == 0)
@@ -192,11 +190,10 @@ public sealed class FfmpegClipTrimService : IClipTrimService
 
     private static async Task<ProbeInfo> ProbeAsync(string path, CancellationToken cancellationToken)
     {
-        var output = await RunProcessAsync(
+        var output = await MediaProcessRunner.RunAsync(
             "ffprobe",
             ["-v", "error", "-show_entries", "format=duration", "-show_entries", "stream=codec_type", "-of", "json", path],
-            cancellationToken,
-            returnStandardOutput: true);
+            cancellationToken);
         using var document = JsonDocument.Parse(output);
         var durationText = document.RootElement.GetProperty("format").GetProperty("duration").GetString();
         if (!double.TryParse(durationText, NumberStyles.Float, CultureInfo.InvariantCulture, out var duration) || duration <= 0)
@@ -209,55 +206,6 @@ public sealed class FfmpegClipTrimService : IClipTrimService
             .Any(stream => string.Equals(
                 stream.GetProperty("codec_type").GetString(), "audio", StringComparison.OrdinalIgnoreCase));
         return new ProbeInfo(duration, hasAudio);
-    }
-
-    private static async Task<string> RunProcessAsync(
-        string fileName,
-        IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken,
-        bool returnStandardOutput = false)
-    {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
-
-        try
-        {
-            using var process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException($"A(z) {fileName} folyamat nem indult el.");
-            var standardErrorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-            var standardOutputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            try
-            {
-                await process.WaitForExitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                if (!process.HasExited) process.Kill(entireProcessTree: true);
-                await process.WaitForExitAsync(CancellationToken.None);
-                throw;
-            }
-
-            var standardError = await standardErrorTask;
-            var standardOutput = await standardOutputTask;
-            if (process.ExitCode != 0)
-            {
-                if (standardError.Length > 2000) standardError = standardError[^2000..];
-                throw new InvalidOperationException($"{fileName} hiba: {standardError.Trim()}");
-            }
-
-            return returnStandardOutput ? standardOutput : string.Empty;
-        }
-        catch (Win32Exception exception)
-        {
-            throw new InvalidOperationException($"A(z) {fileName} nem található.", exception);
-        }
     }
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);

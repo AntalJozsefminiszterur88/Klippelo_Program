@@ -10,5 +10,7 @@ public sealed record ClipFile(
     long SizeBytes,
     DateTimeOffset ModifiedAtUtc)
 {
+    public long CreatedAtUtcTicks { get; init; }
+    public string ContentVersion => $"{ModifiedAtUtc.UtcTicks}-{SizeBytes}-{CreatedAtUtcTicks}";
     public string DefaultDisplayName => Path.GetFileNameWithoutExtension(FileName);
 }

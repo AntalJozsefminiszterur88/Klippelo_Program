@@ -438,19 +438,23 @@ class GameMatcher:
     name: str
     aliases: list[str]
     patterns: list[re.Pattern]
-    # Elore kiszamolt alakok: a regi valtozat MINDEN alias-hoz ujra normalizalta
-    # a teljes ablakcimet, pollonkent tobb szazszor. Most aliasonkent egyszer,
-    # indulaskor keszul el.
-    normalized_aliases: list[tuple[str, str]] = field(default_factory=list)
+    # Indulaskor forditjuk a mintakat; az ablakcimet talalatonkent egyszer
+    # normalizaljuk. A nev mindket szelen teljes szohatar kell: II != III.
+    alias_patterns: list[re.Pattern] = field(default_factory=list)
 
     def compile_aliases(self) -> None:
-        prepared: list[tuple[str, str]] = []
+        prepared: list[re.Pattern] = []
         for alias in self.aliases:
             normalized = normalize_text(alias)
             if not normalized:
                 continue
-            prepared.append((normalized, normalized.replace(" ", "")))
-        self.normalized_aliases = prepared
+            compact_alias = normalized.replace(" ", "")
+            # A rovidites onallo szo marad (VCD != AVC.DTS). A hosszabb
+            # nevek szokoz nelkuli folyamatnevekre is illeszkedhetnek.
+            body = (re.escape(normalized) if len(compact_alias) <= 3 else
+                    r"\s*".join(re.escape(char) for char in compact_alias))
+            prepared.append(re.compile(rf"(?<![a-z0-9]){body}(?![a-z0-9])"))
+        self.alias_patterns = prepared
 
 
 class GameIndex:
@@ -463,13 +467,10 @@ class GameIndex:
             return None
 
         normalized = normalize_text(raw_haystack)
-        compact = normalized.replace(" ", "")
 
         for matcher in self.matchers:
-            for alias, compact_alias in matcher.normalized_aliases:
-                if alias in normalized:
-                    return matcher.name
-                if len(compact_alias) >= 3 and compact_alias in compact:
+            for pattern in matcher.alias_patterns:
+                if pattern.search(normalized):
                     return matcher.name
 
             for pattern in matcher.patterns:
@@ -708,12 +709,14 @@ class PendingStore:
 
 
 def pick_folder(context: WindowContext, games: GameIndex, config: dict, is_film: bool) -> str:
+    # A felvett monitoron felismert lejatszo az iranyado akkor is, ha az
+    # aktiv ablak (akar a masik monitoron) jatekhoz is illeszkedik.
+    if is_film:
+        return sanitize_folder_name(config["film_folder_name"])
+
     game_name = games.match(context)
     if game_name:
         return sanitize_folder_name(game_name)
-
-    if is_film:
-        return sanitize_folder_name(config["film_folder_name"])
 
     return sanitize_folder_name(config["fallback_folder_name"])
 

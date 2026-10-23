@@ -101,8 +101,8 @@ export function trimClip(request: TrimClipRequest): Promise<TrimClipResultDto> {
   })
 }
 
-export function exportNamedClips(request: ExportRequest): Promise<ExportOperationDto> {
-  return requestJson<ExportOperationDto>('/api/workspace/export', {
+export function exportNamedClips(request: ExportRequest): Promise<ExportOperationDto | null> {
+  return requestJson<ExportOperationDto | null>('/api/workspace/export', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -113,6 +113,10 @@ export function exportNamedClips(request: ExportRequest): Promise<ExportOperatio
 
 export function fetchExportProgress(): Promise<ExportProgressDto> {
   return requestJson<ExportProgressDto>('/api/workspace/export/progress')
+}
+
+export function cancelExport(): Promise<ExportProgressDto> {
+  return requestJson<ExportProgressDto>('/api/workspace/export/cancel', { method: 'POST' })
 }
 
 export async function fetchTags(serverUrl: string): Promise<TagDto[]> {

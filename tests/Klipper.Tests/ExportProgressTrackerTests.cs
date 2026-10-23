@@ -6,6 +6,50 @@ namespace Klipper.Tests;
 public sealed class ExportProgressTrackerTests
 {
     [Fact]
+    public void StopCancelsActiveTokenAndKeepsProgressUntilCleanupFinishes()
+    {
+        var tracker = new ExportProgressTracker();
+        var token = tracker.Begin();
+        tracker.Report(new ClipExportProgress("uploading", "upload", 63, 2, 7));
+        tracker.Cancel();
+        Assert.True(token.IsCancellationRequested);
+        Assert.True(tracker.Current.IsRunning);
+        Assert.Equal("cancelling", tracker.Current.Phase);
+        tracker.Report(new ClipExportProgress("uploading", "late", 64, 2, 7));
+        Assert.Equal("cancelling", tracker.Current.Phase);
+        tracker.FinishCancelled();
+        Assert.False(tracker.Current.IsRunning);
+        Assert.Equal("cancelled", tracker.Current.Phase);
+        Assert.Equal(63, tracker.Current.Percent);
+        tracker.Report(new ClipExportProgress("uploading", "late", 65, 2, 7));
+        Assert.False(tracker.Current.IsRunning);
+        Assert.False(tracker.Begin().IsCancellationRequested);
+        tracker.Finish(true);
+    }
+
+    [Fact]
+    public void ConcurrentStartDoesNotReplaceActiveCancellationToken()
+    {
+        var tracker = new ExportProgressTracker();
+        var token = tracker.Begin();
+        Assert.Throws<InvalidOperationException>(() => tracker.Begin());
+        tracker.Cancel();
+        Assert.True(token.IsCancellationRequested);
+        tracker.FinishCancelled();
+    }
+
+    [Fact]
+    public void ApplicationShutdownCancelsOperation()
+    {
+        var tracker = new ExportProgressTracker();
+        using var lifetime = new CancellationTokenSource();
+        var token = tracker.Begin(lifetime.Token);
+        lifetime.Cancel();
+        Assert.True(token.IsCancellationRequested);
+        tracker.FinishCancelled();
+    }
+
+    [Fact]
     public void ReportPublishesCurrentOperationState()
     {
         var tracker = new ExportProgressTracker();

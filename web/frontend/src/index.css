@@ -917,3 +917,8 @@ button {
     border-radius: 14px;
   }
 }
+/* Inline trim confirmation keeps saving/error state visible in the editor. */
+.trim-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.trim-fields:disabled { opacity: 0.65; }
+.trim-confirmation, .trim-feedback { border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; background: var(--card); }
+.trim-feedback.error { color: #ffb5a9; border-color: #a64d42; }

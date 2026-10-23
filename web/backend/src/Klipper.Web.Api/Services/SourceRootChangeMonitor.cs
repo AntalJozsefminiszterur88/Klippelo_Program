@@ -1,4 +1,6 @@
 using Klipper.Core.Abstractions;
+using Klipper.Core.Models;
+using System.Collections.Concurrent;
 
 namespace Klipper.Web.Api.Services;
 
@@ -7,6 +9,17 @@ public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : I
     private readonly object gate = new();
     private FileSystemWatcher? watcher;
     private long revision = 1;
+    private readonly string sessionVersion = Guid.NewGuid().ToString("N");
+    private readonly ConcurrentDictionary<string, long> contentRevisions = new();
+
+    public string GetContentVersion(ClipFile clip) =>
+        $"{clip.ContentVersion}-{sessionVersion}-{contentRevisions.GetValueOrDefault(clip.FullPath)}";
+
+    public void MarkContentChanged(string fullPath)
+    {
+        contentRevisions.AddOrUpdate(fullPath, 1, (_, current) => current + 1);
+        MarkChanged("clip-content-changed");
+    }
 
     public long CurrentRevision => Interlocked.Read(ref revision);
 
@@ -68,7 +81,7 @@ public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : I
 
     private void HandleFileSystemChange(object sender, FileSystemEventArgs eventArgs)
     {
-        MarkChanged("filesystem");
+        MarkContentChanged(eventArgs.FullPath);
     }
 
     private void DisposeWatcherLocked()

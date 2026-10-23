@@ -57,3 +57,38 @@ A desktop funkcionalitás megőrzése mellett a GUI böngészőben fusson, mikö
 2. Böngészés, preview, annotáció
 3. Export workflow
 4. Eseményes frissítés, finomhangolás, tesztek
+
+## A munkatér szolgáltatásainak felelőssége
+
+A `ClipWorkspaceService` az API vékony közvetítője. Az önálló feladatok külön
+szolgáltatásokban találhatók:
+
+- `WorkspaceQueryService`: beállítások, könyvtárnézet, lapozás és megjelenítési DTO-k.
+- `ClipCatalog`: egy klip feloldása és a létező klipek annotációinak kiválasztása.
+- `ClipEditingService`: nevek/címkék mentése, átnevezés, kuka és vágás.
+- `ClipExportWorkflow`: az elnevezett klipek exportkérelmének összeállítása.
+- `ClipMetadataSyncService`: a szerver metaadatainak szinkronizálása.
+- `WorkspacePaths`: a munkatérhez tartozó útvonal- és fájlnévszabályok.
+
+A `WorkspaceOperationCoordinator` közös zárolást ad az exporthoz, a vágáshoz,
+a fájlműveletekhez és a beállításváltáshoz. Ütközés esetén az API 409-es választ ad.
+A `ClientPresenceTracker` ettől külön csak az alkalmazás élettartamát kezeli.
+
+Az annotációtároló a teljes beolvasás–módosítás–írás műveletet zárolja, nem csak
+az utolsó fájlírást. A `MediaProcessRunner` közösen kezeli az FFmpeg/FFprobe
+kimenetének kiolvasását, a korlátozott méretű hibanaplót és a folyamat leállítását.
+A bélyegképek ideiglenes fájlba készülnek, egyszerre legfeljebb két dekóderrel.
+
+Vágás után az eredeti felvételi dátum megmarad. Ettől független tartalomverzió
+frissíti a lejátszót és a képcímeket, a korábbi hash és bélyegkép érvénytelenné válik.
+Egyetlen klip eléréséhez nincs teljes könyvtárbejárás; a közvetlen feloldás a
+szimbolikus linkeket is ellenőrzi, hogy a klip a forrásmappán belül maradjon.
+
+## Frontend feladatok
+
+Az `App.tsx` a képernyő összeállítását kezeli. A lekérdezések és mentések a
+`useWorkspaceQueries` és `useWorkspaceOperations` hookokban vannak, a navigáció,
+a helyi menü és a klipműveletek saját hookot kaptak. A lejátszó mellett a
+`useVideoTrim` kezeli a vágás állapotát, a `ClipTrimEditor` pedig a szerkesztő
+megjelenítését. A vágás megerősítése, folyamatjelzése és hibája a felületen látható;
+siker után az új tartalomverzió automatikusan újratölti a videót.

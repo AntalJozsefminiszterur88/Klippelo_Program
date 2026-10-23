@@ -24,9 +24,15 @@ builder.Services.Configure<WebUiOptions>(
 builder.Services.AddKlipperInfrastructure();
 builder.Services.AddSingleton<SourceRootChangeMonitor>();
 builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
+builder.Services.AddScoped<ClipCatalog>();
+builder.Services.AddScoped<WorkspaceQueryService>();
+builder.Services.AddScoped<ClipEditingService>();
+builder.Services.AddScoped<ClipExportWorkflow>();
+builder.Services.AddScoped<ClipMetadataSyncService>();
 builder.Services.AddScoped<ClipWorkspaceService>();
 builder.Services.AddSingleton<ClientPresenceTracker>();
 builder.Services.AddSingleton<ExportProgressTracker>();
+builder.Services.AddSingleton<WorkspaceOperationCoordinator>();
 builder.Services.AddHostedService<IdleShutdownHostedService>();
 
 var app = builder.Build();

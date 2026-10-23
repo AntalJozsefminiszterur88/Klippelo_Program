@@ -28,7 +28,7 @@ public sealed class ClipWorkspaceServiceTests
                 new ClipAnnotation("latest.mp4", "latest-clip", DateTimeOffset.UtcNow));
 
             var exportService = new RecordingClipExportService();
-            var service = new ClipWorkspaceService(
+            var service = CreateWorkspaceService(
                 settingsStore,
                 new FileSystemClipBrowserService(),
                 annotationStore,
@@ -37,7 +37,8 @@ public sealed class ClipWorkspaceServiceTests
                 new FakeThumbnailService(),
                 new PartialSha1HashService(),
                 new FakeServerHashService(),
-                new SourceRootChangeMonitor(settingsStore));
+                new SourceRootChangeMonitor(settingsStore),
+                new FakeClipTrashService());
 
             await service.ExportNamedClipsAsync(forceLocalExport: true);
 
@@ -72,7 +73,7 @@ public sealed class ClipWorkspaceServiceTests
                 sourceRoot,
                 new ClipAnnotation("latest.mp4", "latest-clip", DateTimeOffset.UtcNow));
 
-            var service = new ClipWorkspaceService(
+            var service = CreateWorkspaceService(
                 settingsStore,
                 new FileSystemClipBrowserService(),
                 annotationStore,
@@ -81,7 +82,8 @@ public sealed class ClipWorkspaceServiceTests
                 new FakeThumbnailService(),
                 new PartialSha1HashService(),
                 new FakeServerHashService(),
-                new SourceRootChangeMonitor(settingsStore));
+                new SourceRootChangeMonitor(settingsStore),
+                new FakeClipTrashService());
 
             var result = await service.ExportNamedClipsAsync(forceLocalExport: false);
             Assert.Equal(1, result.ExportedCount);
@@ -91,6 +93,90 @@ public sealed class ClipWorkspaceServiceTests
         {
             Directory.Delete(sourceRoot, recursive: true);
             Directory.Delete(exportRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeleteClipAsync_PreservesMetadataAndRestoresTitleAndTagsAfterRefresh(bool failMove)
+    {
+        var sourceRoot = CreateTempDirectory();
+        try
+        {
+            var clipPath = Path.Combine(sourceRoot, "a clip.mp4");
+            await File.WriteAllTextAsync(clipPath, "original video");
+            var settingsStore = new FakeAppSettingsStore(new AppSettings(sourceRoot, sourceRoot, string.Empty));
+            var annotations = new FakeClipAnnotationStore();
+            var originalAnnotation = new ClipAnnotation("a clip.mp4", "named clip", DateTimeOffset.UtcNow, 36, 98);
+            await annotations.SaveAsync(sourceRoot, originalAnnotation);
+            await annotations.SaveAsync(sourceRoot,
+                new ClipAnnotation("another missing clip.mp4", "other title", DateTimeOffset.UtcNow));
+            var trash = new FakeClipTrashService { FailMove = failMove };
+            using var monitor = new SourceRootChangeMonitor(settingsStore);
+            var service = CreateWorkspaceService(settingsStore, new FileSystemClipBrowserService(),
+                annotations, new RecordingClipExportService(), new FakeClipTrimService(),
+                new FakeThumbnailService(), new PartialSha1HashService(), new FakeServerHashService(),
+                monitor, trash);
+
+            if (failMove)
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => service.DeleteClipAsync("a clip.mp4"));
+                Assert.Equal("original video", await File.ReadAllTextAsync(clipPath));
+                Assert.Equal(originalAnnotation, (await annotations.LoadAsync(sourceRoot))["a clip.mp4"]);
+            }
+            else
+            {
+                await service.DeleteClipAsync("a clip.mp4");
+                Assert.False(File.Exists(clipPath));
+                Assert.Equal("original video", await File.ReadAllTextAsync(trash.TrashedPath!));
+                var whileTrashed = await service.GetWorkspaceStateAsync(null);
+                Assert.Empty(whileTrashed.Clips);
+                Assert.Equal(0, whileTrashed.ReadyClipCount);
+                Assert.False(whileTrashed.CanExportNamedClips);
+                Assert.Equal(originalAnnotation, (await annotations.LoadAsync(sourceRoot))["a clip.mp4"]);
+                Assert.Equal(2, (await annotations.LoadAsync(sourceRoot)).Count);
+
+                // Recreate the service as on restart, then restore to the original path.
+                service = CreateWorkspaceService(settingsStore, new FileSystemClipBrowserService(),
+                    annotations, new RecordingClipExportService(), new FakeClipTrimService(),
+                    new FakeThumbnailService(), new PartialSha1HashService(), new FakeServerHashService(),
+                    monitor, trash);
+                File.Move(trash.TrashedPath!, clipPath);
+                var afterRestore = await service.GetWorkspaceStateAsync(null);
+                var restored = Assert.Single(afterRestore.Clips);
+                Assert.Equal("named clip", restored.AssignedName);
+                Assert.Equal("named clip", restored.DisplayName);
+                Assert.Equal(36, restored.UploaderTagId);
+                Assert.Equal(98, restored.SubjectTagId);
+                Assert.Equal(1, afterRestore.ReadyClipCount);
+                Assert.True(afterRestore.CanExportNamedClips);
+
+                await service.ClearAnnotationAsync("a clip.mp4");
+                Assert.False((await annotations.LoadAsync(sourceRoot)).ContainsKey("a clip.mp4"));
+            }
+        }
+        finally
+        {
+            Directory.Delete(sourceRoot, recursive: true);
+        }
+    }
+
+    private sealed class FakeClipTrashService : IClipTrashService
+    {
+        public bool FailMove { get; init; }
+        public string? TrashedPath { get; private set; }
+
+        public Task MoveToTrashAsync(string fullPath, CancellationToken cancellationToken = default)
+        {
+            if (FailMove)
+            {
+                throw new InvalidOperationException("Trash is unavailable.");
+            }
+
+            TrashedPath = fullPath + ".trashed";
+            File.Move(fullPath, TrashedPath);
+            return Task.CompletedTask;
         }
     }
 
@@ -146,6 +232,19 @@ public sealed class ClipWorkspaceServiceTests
             annotations.Remove(clipRelativePath);
             return Task.CompletedTask;
         }
+    }
+
+    private static ClipWorkspaceService CreateWorkspaceService(
+        IAppSettingsStore settingsStore, IClipBrowserService browser, IClipAnnotationStore annotations,
+        IClipExportService exporter, IClipTrimService trimmer, IClipThumbnailService thumbnails,
+        IHashService hashes, IServerHashService server, SourceRootChangeMonitor monitor, IClipTrashService trash)
+    {
+        var catalog = new ClipCatalog(settingsStore, browser, annotations);
+        return new ClipWorkspaceService(new WorkspaceQueryService(settingsStore, browser, catalog, monitor),
+            new ClipEditingService(settingsStore, annotations, trimmer, trash, hashes, thumbnails, catalog, monitor),
+            new ClipExportWorkflow(settingsStore, browser, exporter, catalog, monitor),
+            new ClipMetadataSyncService(settingsStore, browser, annotations, hashes, server, catalog, monitor),
+            catalog, thumbnails);
     }
 
     private sealed class RecordingClipExportService : IClipExportService

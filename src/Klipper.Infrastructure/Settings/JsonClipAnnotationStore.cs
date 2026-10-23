@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Collections.Concurrent;
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
 using Klipper.Infrastructure.Utilities;
@@ -7,6 +8,9 @@ namespace Klipper.Infrastructure.Settings;
 
 public sealed class JsonClipAnnotationStore(AppDataPaths appDataPaths) : IClipAnnotationStore
 {
+    // Protect the whole read/modify/write transaction, including across store instances.
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
@@ -34,12 +38,11 @@ public sealed class JsonClipAnnotationStore(AppDataPaths appDataPaths) : IClipAn
         ClipAnnotation annotation,
         CancellationToken cancellationToken = default)
     {
-        var annotations = new Dictionary<string, ClipAnnotation>(
-            await LoadAsync(rootPath, cancellationToken),
-            StringComparer.OrdinalIgnoreCase);
-
-        annotations[annotation.ClipRelativePath] = annotation;
-        await PersistAsync(rootPath, annotations.Values.ToList(), cancellationToken);
+        await MutateAsync(rootPath, annotations =>
+        {
+            annotations[annotation.ClipRelativePath] = annotation;
+            return true;
+        }, cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -47,16 +50,22 @@ public sealed class JsonClipAnnotationStore(AppDataPaths appDataPaths) : IClipAn
         string clipRelativePath,
         CancellationToken cancellationToken = default)
     {
-        var annotations = new Dictionary<string, ClipAnnotation>(
-            await LoadAsync(rootPath, cancellationToken),
-            StringComparer.OrdinalIgnoreCase);
+        await MutateAsync(rootPath, annotations => annotations.Remove(clipRelativePath), cancellationToken);
+    }
 
-        if (!annotations.Remove(clipRelativePath))
+    private async Task MutateAsync(string rootPath, Func<Dictionary<string, ClipAnnotation>, bool> mutate,
+        CancellationToken cancellationToken)
+    {
+        var gate = Gates.GetOrAdd(appDataPaths.GetAnnotationFilePath(rootPath), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            return;
+            var annotations = new Dictionary<string, ClipAnnotation>(
+                await LoadAsync(rootPath, cancellationToken), StringComparer.OrdinalIgnoreCase);
+            if (mutate(annotations))
+                await PersistAsync(rootPath, annotations.Values.ToList(), cancellationToken);
         }
-
-        await PersistAsync(rootPath, annotations.Values.ToList(), cancellationToken);
+        finally { gate.Release(); }
     }
 
     private async Task PersistAsync(

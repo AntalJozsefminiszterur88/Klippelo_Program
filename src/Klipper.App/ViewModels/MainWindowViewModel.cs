@@ -192,7 +192,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             NotifyUiStateChanged();
 
             var allClips = await clipBrowserService.GetAllClipsAsync(SourceRootPath);
-            annotations = await LoadAndPruneAnnotationsAsync(allClips);
+            annotations = await LoadExistingAnnotationsAsync(allClips);
 
             var namedClips = allClips
                 .Where(clip => annotations.TryGetValue(clip.RelativePath, out var annotation)
@@ -270,7 +270,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             NotifyUiStateChanged();
 
             var allClips = await clipBrowserService.GetAllClipsAsync(SourceRootPath);
-            annotations = await LoadAndPruneAnnotationsAsync(allClips);
+            annotations = await LoadExistingAnnotationsAsync(allClips);
             var snapshot = await clipBrowserService.GetDirectorySnapshotAsync(SourceRootPath, path);
 
             thumbnailLoadCts?.Cancel();
@@ -406,7 +406,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 : StringComparison.Ordinal);
     }
 
-    private async Task<IReadOnlyDictionary<string, ClipAnnotation>> LoadAndPruneAnnotationsAsync(
+    private async Task<IReadOnlyDictionary<string, ClipAnnotation>> LoadExistingAnnotationsAsync(
         IReadOnlyList<ClipFile> allClips)
     {
         var loadedAnnotations = await annotationStore.LoadAsync(SourceRootPath);
@@ -414,21 +414,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             .Select(clip => clip.RelativePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var staleKeys = loadedAnnotations.Keys
-            .Where(relativePath => !existingPaths.Contains(relativePath))
-            .ToList();
-
-        foreach (var staleKey in staleKeys)
-        {
-            await annotationStore.DeleteAsync(SourceRootPath, staleKey);
-        }
-
-        if (staleKeys.Count == 0)
-        {
-            return loadedAnnotations;
-        }
-
-        return await annotationStore.LoadAsync(SourceRootPath);
+        // Keep metadata for clips in the trash, while showing only existing clips.
+        return loadedAnnotations
+            .Where(item => existingPaths.Contains(item.Key))
+            .ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
     }
 
     private void ConfigureSourceWatcher()

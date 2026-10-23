@@ -1,9 +1,8 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
 using Klipper.Core.Utilities;
+using Klipper.Infrastructure.Media;
 
 namespace Klipper.Infrastructure.Export;
 
@@ -129,20 +128,6 @@ public sealed class FfmpegClipExportService(
                 "-y", targetPath
             };
 
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = "ffmpeg",
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            foreach (var argument in arguments)
-            {
-                startInfo.ArgumentList.Add(argument);
-            }
-
             try
             {
                 if (reusablePath is null)
@@ -153,27 +138,19 @@ public sealed class FfmpegClipExportService(
                         5 + (clipIndex * 40 / Math.Max(1, totalClips)),
                         clipIndex,
                         totalClips));
-                    using var process = Process.Start(startInfo)
-                        ?? throw new InvalidOperationException("Az ffmpeg folyamat nem indult el.");
-                    var standardErrorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-                    var standardOutputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
                     try
                     {
-                        await process.WaitForExitAsync(cancellationToken);
-                        await standardOutputTask;
-                        var standardError = await standardErrorTask;
-                        if (process.ExitCode != 0)
-                        {
-                            failedCount++;
-                            messages.Add($"FFMPEG HIBA: {clip.FileName} ({standardError.Trim()})");
-                            File.Delete(targetPath);
-                            continue;
-                        }
+                        await MediaProcessRunner.RunAsync("ffmpeg", arguments, cancellationToken);
                     }
-                    catch (OperationCanceledException)
+                    catch (MediaProcessException exception)
                     {
-                        if (!process.HasExited) process.Kill(entireProcessTree: true);
-                        await process.WaitForExitAsync(CancellationToken.None);
+                        failedCount++;
+                        messages.Add($"FFMPEG HIBA: {clip.FileName} ({exception.Message})");
+                        File.Delete(targetPath);
+                        continue;
+                    }
+                    catch
+                    {
                         File.Delete(targetPath);
                         throw;
                     }
@@ -211,7 +188,7 @@ public sealed class FfmpegClipExportService(
                 failedCount++;
                 messages.Add($"FÁJL HIBA: {clip.FileName} ({exception.Message})");
             }
-            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+            catch (Exception exception) when (exception is InvalidOperationException)
             {
                 failedCount++;
                 messages.Add($"FFMPEG NEM EROHETO EL: {exception.Message}");

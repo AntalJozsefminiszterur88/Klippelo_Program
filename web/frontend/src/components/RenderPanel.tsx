@@ -5,13 +5,17 @@ interface RenderPanelProps {
   progress?: ExportProgressDto
   result: ExportOperationDto | null
   isExporting: boolean
+  isCancelling: boolean
   busy: boolean
   onExport: (forceLocalExport: boolean) => void
+  onCancel: () => void
   onRefresh: () => void
 }
 
-export function RenderPanel({ workspace, progress, result, isExporting, busy, onExport, onRefresh }: RenderPanelProps) {
-  const canForceExport = !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !isExporting && !progress?.isRunning
+export function RenderPanel({ workspace, progress, result, isExporting, isCancelling, busy, onExport, onCancel, onRefresh }: RenderPanelProps) {
+  const running = isExporting || progress?.isRunning === true
+  const stopping = isCancelling || progress?.phase === 'cancelling'
+  const canForceExport = !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !busy && !running
 
   return (
     <aside className="render-panel card">
@@ -24,7 +28,7 @@ export function RenderPanel({ workspace, progress, result, isExporting, busy, on
       </div>
       <div className="render-status-box">
         <span className="mini-label">Folyamatállapot</span>
-        <p>{progress?.isRunning ? progress.message : (workspace?.statusMessage ?? 'Betöltés...')}</p>
+        <p>{progress && progress.phase !== 'idle' ? progress.message : (workspace?.statusMessage ?? 'Betöltés...')}</p>
         <div className="render-progress-row">
           <div className={`render-progress-track ${progress?.isRunning ? 'active' : ''}`} role="progressbar" aria-label="Renderelés állapota" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.percent ?? 0}>
             <div className="render-progress-fill" style={{ width: `${progress?.percent ?? 0}%` }} />
@@ -34,7 +38,7 @@ export function RenderPanel({ workspace, progress, result, isExporting, busy, on
         {progress?.isRunning && progress.total > 0 ? <span className="progress-detail">{progress.completed}/{progress.total} kész</span> : null}
       </div>
       <div className="render-actions render-actions-vertical">
-        <button className="primary-button" onClick={() => onExport(false)} disabled={!workspace?.canExportNamedClips || isExporting || progress?.isRunning}>{progress?.isRunning ? 'Folyamatban…' : 'Renderelés indítása'}</button>
+        <button className="primary-button" onClick={() => running ? onCancel() : onExport(false)} disabled={running ? stopping || !progress?.isRunning : busy || !workspace?.canExportNamedClips}>{running ? (stopping ? 'Leállítás…' : 'Folyamat leállítása') : 'Renderelés indítása'}</button>
         <button className="secondary-button" onClick={() => onExport(true)} disabled={!canForceExport}>Kényszerített export</button>
         <button className="secondary-button" onClick={onRefresh} disabled={busy}>Könyvtár frissítése</button>
       </div>

@@ -7,11 +7,12 @@ public sealed class AppDataPaths
 {
     private const string ApplicationDirectoryName = "Klipper";
 
-    public AppDataPaths()
+    public AppDataPaths() : this(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ApplicationDirectoryName)) { }
+
+    public AppDataPaths(string rootDirectory)
     {
-        RootDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            ApplicationDirectoryName);
+        RootDirectory = rootDirectory;
 
         SettingsFilePath = Path.Combine(RootDirectory, "settings.json");
         AnnotationDirectoryPath = Path.Combine(RootDirectory, "annotations");

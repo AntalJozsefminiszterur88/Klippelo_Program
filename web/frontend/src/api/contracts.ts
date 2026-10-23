@@ -105,7 +105,7 @@ export interface ExportOperationDto {
 
 export interface ExportProgressDto {
   isRunning: boolean
-  phase: 'idle' | 'preparing' | 'hashing' | 'rendering' | 'uploading' | 'publishing' | 'completed' | 'failed'
+  phase: 'idle' | 'waiting' | 'preparing' | 'hashing' | 'rendering' | 'uploading' | 'publishing' | 'cancelling' | 'cancelled' | 'completed' | 'failed'
   message: string
   percent: number
   completed: number

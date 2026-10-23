@@ -7,19 +7,49 @@ public sealed class ExportProgressTracker : IProgress<ClipExportProgress>
 {
     private readonly object gate = new();
     private ExportProgressDto current = Idle();
+    private CancellationTokenSource? cancellation;
 
     public ExportProgressDto Current
     {
         get { lock (gate) return current; }
     }
 
-    public void Begin()
+    public CancellationToken Begin(CancellationToken applicationStopping = default)
     {
         var now = DateTimeOffset.UtcNow;
         lock (gate)
         {
+            if (current.IsRunning)
+                throw new InvalidOperationException("Már folyamatban van egy export.");
+            cancellation = CancellationTokenSource.CreateLinkedTokenSource(applicationStopping);
             current = new ExportProgressDto(
                 true, "preparing", "A művelet indítása…", 0, 0, 0, now, now);
+            return cancellation.Token;
+        }
+    }
+
+    public void Cancel()
+    {
+        lock (gate)
+        {
+            if (!current.IsRunning || cancellation is null) return;
+            current = current with { Phase = "cancelling", Message = "A folyamat leállítása…", UpdatedAtUtc = DateTimeOffset.UtcNow };
+            cancellation.Cancel();
+        }
+    }
+
+    public void FinishCancelled()
+    {
+        lock (gate)
+        {
+            current = current with
+            {
+                IsRunning = false, Phase = "cancelled",
+                Message = "A folyamat leállítva. A kész exportok megmaradtak, a feltöltés újraindítható.",
+                UpdatedAtUtc = DateTimeOffset.UtcNow,
+            };
+            cancellation?.Dispose();
+            cancellation = null;
         }
     }
 
@@ -27,6 +57,7 @@ public sealed class ExportProgressTracker : IProgress<ClipExportProgress>
     {
         lock (gate)
         {
+            if (!current.IsRunning || cancellation?.IsCancellationRequested == true) return;
             current = current with
             {
                 IsRunning = true,
@@ -52,6 +83,8 @@ public sealed class ExportProgressTracker : IProgress<ClipExportProgress>
                 Percent = succeeded ? 100 : current.Percent,
                 UpdatedAtUtc = DateTimeOffset.UtcNow,
             };
+            cancellation?.Dispose();
+            cancellation = null;
         }
     }
 

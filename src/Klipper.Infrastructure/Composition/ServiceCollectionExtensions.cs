@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IClipBrowserService, FileSystemClipBrowserService>();
         services.AddSingleton<IClipThumbnailService, FfmpegClipThumbnailService>();
         services.AddSingleton<IClipTrimService, FfmpegClipTrimService>();
+        services.AddSingleton<IClipTrashService, SystemClipTrashService>();
         services.AddSingleton<IHashService, PartialSha1HashService>();
         services.AddHttpClient<IServerHashService, ServerHashService>(client =>
         {
