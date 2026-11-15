@@ -19,12 +19,20 @@ public static class MediaEndpoints
 
     private static async Task<IResult> StreamClipAsync(
         string relativePath,
+        bool? preview,
         ClipWorkspaceService workspaceService,
+        ClipPreviewService previewService,
         CancellationToken cancellationToken)
     {
         try
         {
             var (filePath, contentType) = await workspaceService.ResolveClipStreamAsync(relativePath, cancellationToken);
+            if (preview == true)
+            {
+                var previewPath = await previewService.GetPreviewPathAsync(filePath, cancellationToken);
+                if (previewPath != filePath) contentType = "video/mp4";
+                filePath = previewPath;
+            }
             return Results.File(filePath, contentType, enableRangeProcessing: true);
         }
         catch (Exception exception)

@@ -145,7 +145,7 @@ public sealed class WorkspaceQueryService(
                             : clip.DirectoryRelativePath,
                         SizeBytes: clip.SizeBytes,
                         ModifiedAtUtc: clip.ModifiedAtUtc,
-                        StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={contentVersion}",
+                        StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={contentVersion}&preview=true",
                         ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={contentVersion}",
                         UploaderTagId: annotation?.UploaderTagId,
                         SubjectTagId: annotation?.SubjectTagId);

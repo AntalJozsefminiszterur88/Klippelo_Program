@@ -33,6 +33,7 @@ builder.Services.AddScoped<ClipMergeWorkflow>();
 builder.Services.AddScoped<ClipExportWorkflow>();
 builder.Services.AddScoped<ClipMetadataSyncService>();
 builder.Services.AddScoped<ClipWorkspaceService>();
+builder.Services.AddSingleton<ClipPreviewService>();
 builder.Services.AddSingleton<ClientPresenceTracker>();
 builder.Services.AddSingleton<ExportProgressTracker>();
 builder.Services.AddSingleton<WorkspaceOperationCoordinator>();
