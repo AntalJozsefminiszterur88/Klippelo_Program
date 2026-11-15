@@ -49,7 +49,7 @@ export function SettingsPanel({
           </label>
           <label className="field">
             <span>Hash API URL</span>
-            <input value={settings.serverUrl} onChange={(event) => update('serverUrl', event.target.value)} placeholder="http://api.umkgl.online:3000" />
+            <input value={settings.serverUrl} onChange={(event) => update('serverUrl', event.target.value)} placeholder="https://umkgl.duckdns.org" />
           </label>
         </article>
         <aside className="settings-summary">

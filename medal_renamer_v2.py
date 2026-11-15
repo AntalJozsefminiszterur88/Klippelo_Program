@@ -430,7 +430,7 @@ class MedalUploaderTool(ctk.CTk):
         return {
             "json_path": default_json,
             "video_path": "",
-            "server_url": "http://api.umkgl.online:3000",
+            "server_url": "https://umkgl.duckdns.org",
             "output_path": default_output,
             "encoder": "CPU (Lassú, Stabil)",
         }

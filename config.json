@@ -1,7 +1,7 @@
 {
   "json_path": "",
   "video_path": "",
-  "server_url": "http://api.umkgl.online:3000",
+  "server_url": "https://umkgl.duckdns.org",
   "output_path": "/home/balazs/Desktop/Export_Klippek",
   "encoder": "CPU (Lassú, Stabil)"
 }

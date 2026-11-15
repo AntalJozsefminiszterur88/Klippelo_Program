@@ -8,5 +8,5 @@ public sealed record AppSettings(
     public static AppSettings Empty { get; } = new(
         SourceRootPath: string.Empty,
         ExportRootPath: string.Empty,
-        ServerUrl: "http://api.umkgl.online:3000");
+        ServerUrl: "https://umkgl.duckdns.org");
 }
