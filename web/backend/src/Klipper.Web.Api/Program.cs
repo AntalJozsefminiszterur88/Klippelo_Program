@@ -27,6 +27,9 @@ builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
 builder.Services.AddScoped<ClipCatalog>();
 builder.Services.AddScoped<WorkspaceQueryService>();
 builder.Services.AddScoped<ClipEditingService>();
+builder.Services.AddSingleton<Klipper.Infrastructure.Media.ClipMergeMediaService>();
+builder.Services.AddSingleton<MergeUndoHistory>();
+builder.Services.AddScoped<ClipMergeWorkflow>();
 builder.Services.AddScoped<ClipExportWorkflow>();
 builder.Services.AddScoped<ClipMetadataSyncService>();
 builder.Services.AddScoped<ClipWorkspaceService>();
@@ -39,6 +42,20 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseCors("WebUi");
+
+// The HTML entry must always be fetched again. Browsers otherwise apply
+// heuristic caching based on Last-Modified and can reopen an obsolete UI
+// even though the local backend has already been updated.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        if (context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+            context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+        return Task.CompletedTask;
+    });
+    await next(context);
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

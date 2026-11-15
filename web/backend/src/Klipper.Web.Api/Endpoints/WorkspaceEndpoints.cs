@@ -52,6 +52,12 @@ public static class WorkspaceEndpoints
             .WithName("TrimClip")
             .WithOpenApi();
 
+        group.MapPost("/workspace/clips/merge/preview", PreviewMergeAsync);
+        group.MapPost("/workspace/clips/merge", MergeClipsAsync);
+        group.MapGet("/workspace/clips/merge/undo", (ClipMergeWorkflow merge) => merge.UndoStatus() is { } status
+            ? Results.Ok(status) : (IResult)Results.Content("null", "application/json"));
+        group.MapPost("/workspace/clips/merge/undo", UndoMergeAsync);
+
         group.MapDelete("/workspace/clips", DeleteClipAsync)
             .WithName("DeleteClip")
             .WithOpenApi();
@@ -256,6 +262,42 @@ public static class WorkspaceEndpoints
         {
             return ToProblem(exception);
         }
+    }
+
+    private static async Task<IResult> PreviewMergeAsync(MergeClipsRequest request, ClipMergeWorkflow merge,
+        WorkspaceOperationCoordinator operations, ClientPresenceTracker presence, CancellationToken ct)
+    {
+        try
+        {
+            using var exclusive = operations.Begin();
+            using var active = presence.TrackOperation();
+            return Results.Ok(await merge.PreviewAsync(request, ct));
+        }
+        catch (Exception e) { return ToProblem(e); }
+    }
+
+    private static async Task<IResult> MergeClipsAsync(MergeClipsRequest request, ClipMergeWorkflow merge,
+        WorkspaceOperationCoordinator operations, ClientPresenceTracker presence, IHostApplicationLifetime lifetime)
+    {
+        try
+        {
+            using var exclusive = operations.Begin();
+            using var active = presence.TrackOperation();
+            return Results.Ok(await merge.MergeAsync(request, lifetime.ApplicationStopping));
+        }
+        catch (Exception e) { return ToProblem(e); }
+    }
+
+    private static async Task<IResult> UndoMergeAsync(UndoMergeRequest request, ClipMergeWorkflow merge,
+        WorkspaceOperationCoordinator operations, ClientPresenceTracker presence, IHostApplicationLifetime lifetime)
+    {
+        try
+        {
+            using var exclusive = operations.Begin();
+            using var active = presence.TrackOperation();
+            return Results.Ok(await merge.UndoAsync(request.Id, lifetime.ApplicationStopping));
+        }
+        catch (Exception e) { return ToProblem(e); }
     }
 
     private static IResult ToProblem(Exception exception)

@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import type { ClipItemDto, WorkspaceStateDto } from '../api/contracts'
 import { formatDateTime } from '../lib/formatters'
 
@@ -12,6 +12,11 @@ interface ClipLibraryProps {
   isLoading: boolean
   error: Error | null
   onFolderOpen: (relativePath: string | null) => void
+  mergeActive: boolean
+  mergeSelectedPaths: string[]
+  mergeTools: ReactNode
+  mergeWorking: boolean
+  onMergeSelect: (clip: ClipItemDto) => void
   onSelectClip: (relativePath: string) => void
   onOpenClip: (relativePath: string) => void
   onContextMenu: (event: MouseEvent<HTMLButtonElement>, clip: ClipItemDto) => void
@@ -28,6 +33,7 @@ export function ClipLibrary({
   isLoading,
   error,
   onFolderOpen,
+  mergeActive, mergeSelectedPaths, mergeTools, mergeWorking, onMergeSelect,
   onSelectClip,
   onOpenClip,
   onContextMenu,
@@ -71,18 +77,25 @@ export function ClipLibrary({
       {isLoading && !workspace ? <div className="empty-state"><strong>Betöltés folyamatban</strong><p>A Klipper Web most olvassa be a forrásmappát és a klipeket.</p></div> : null}
       {!error && workspace && !workspace.sourceRootAvailable ? <div className="empty-state"><strong>Forrásmappa szükséges</strong><p>{workspace.statusMessage}</p></div> : null}
 
+      {mergeTools}
       <div className="clip-grid">
         {workspace?.clips.map((clip) => (
           <button
             key={clip.relativePath}
-            className={`clip-card ${selectedClipPath === clip.relativePath ? 'selected' : ''}`}
+            className={`clip-card ${selectedClipPath === clip.relativePath ? 'selected' : ''} ${mergeSelectedPaths.includes(clip.relativePath) ? 'merge-selected' : ''}`}
             onMouseDown={preventFocusScroll}
-            onClick={() => onSelectClip(clip.relativePath)}
-            onDoubleClick={() => onOpenClip(clip.relativePath)}
-            onContextMenu={(event) => onContextMenu(event, clip)}
+            aria-pressed={mergeActive ? mergeSelectedPaths.includes(clip.relativePath) : selectedClipPath === clip.relativePath}
+            disabled={mergeWorking}
+            onClick={(event) => {
+              if (mergeActive && (event.ctrlKey || event.metaKey || event.detail === 0)) onMergeSelect(clip)
+              else onSelectClip(clip.relativePath)
+            }}
+            onDoubleClick={() => { if (!mergeActive) onOpenClip(clip.relativePath) }}
+            onContextMenu={(event) => { if (mergeActive) event.preventDefault(); else onContextMenu(event, clip) }}
           >
             <div className="thumb-frame">
               <img src={clip.thumbnailUrl} alt={clip.displayName} loading="lazy" />
+              {mergeActive && mergeSelectedPaths.includes(clip.relativePath) && <span className="merge-check" aria-label="Összevonáshoz kijelölve">✓</span>}
               <span className={`status-dot ${clip.assignedName ? 'ready' : ''}`} />
             </div>
             <div className="clip-meta">

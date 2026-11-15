@@ -6,6 +6,7 @@
 @import './styles/forms.css';
 @import './styles/render.css';
 @import './styles/library.css';
+@import './styles/merge.css';
 @import './styles/settings.css';
 @import './styles/responsive.css';
 @import './styles/trim-feedback.css';

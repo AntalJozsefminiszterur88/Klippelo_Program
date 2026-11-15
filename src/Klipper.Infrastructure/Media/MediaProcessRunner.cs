@@ -7,7 +7,7 @@ namespace Klipper.Infrastructure.Media;
 public static class MediaProcessRunner
 {
     public static async Task<string> RunAsync(string fileName, IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, int outputLimit = 128 * 1024)
     {
         var startInfo = new ProcessStartInfo(fileName)
         {
@@ -24,7 +24,7 @@ public static class MediaProcessRunner
                 ?? throw new InvalidOperationException($"A(z) {fileName} folyamat nem indult el.");
             // Always drain both pipes, including while waiting for cancellation cleanup.
             var errors = ReadTailAsync(process.StandardError, 8 * 1024);
-            var output = ReadTailAsync(process.StandardOutput, 128 * 1024);
+            var output = ReadTailAsync(process.StandardOutput, outputLimit);
             try
             {
                 await process.WaitForExitAsync(cancellationToken);

@@ -101,3 +101,13 @@ public sealed record SourceRootEventDto(
     long Revision,
     string Reason,
     DateTimeOffset ChangedAtUtc);
+
+public sealed record MergeClipsRequest(IReadOnlyList<string> RelativePaths, string? CustomName = null);
+public sealed record MergePreviewPartDto(string RelativePath, string FileName, double DurationSeconds,
+    double TimelineStartSeconds, double SkipSeconds, double KeepSeconds, double GapBeforeSeconds);
+public sealed record MergePreviewDto(IReadOnlyList<MergePreviewPartDto> Parts, double OutputDurationSeconds,
+    double RemovedOverlapSeconds, double RemovedGapSeconds, DateTimeOffset RecordedAtUtc);
+public sealed record MergeResultDto(string RelativePath, double OutputDurationSeconds, string UndoId, IReadOnlyList<string> Warnings);
+public sealed record MergeUndoDto(string Id, string Name, int SourceCount);
+public sealed record UndoMergeRequest(string Id);
+public sealed record MergeUndoResultDto(IReadOnlyList<string> RestoredRelativePaths);

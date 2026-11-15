@@ -41,6 +41,8 @@ interface ClipPlayerPanelProps {
   onTrim: (request: TrimClipRequest) => Promise<TrimClipResultDto>
   onUploaderTagChange: (tagId: number | '') => void
   onTrimModeChange: (active: boolean) => void
+  mergeActive: boolean
+  onToggleMerge: () => void
 }
 
 export function ClipPlayerPanel({
@@ -61,6 +63,7 @@ export function ClipPlayerPanel({
   onTrim,
   onUploaderTagChange,
   onTrimModeChange,
+  mergeActive, onToggleMerge,
 }: ClipPlayerPanelProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [pendingName, setPendingName] = useState(clip?.assignedName ?? '')
@@ -102,7 +105,7 @@ export function ClipPlayerPanel({
     <article className="player-panel card">
       <div className="section-heading">
         <div><p className="eyebrow">Lejátszó</p><h2>{clip?.displayName ?? 'Válassz egy klipet'}</h2></div>
-        {clip ? <div className="section-heading-actions"><button className="secondary-button trim-open-button" onClick={handleStartTrim} disabled={busy || trimDuration <= 0}>✂ Vágás</button><div className="inline-badge">{clip.fileName}</div></div> : null}
+        {clip ? <div className="section-heading-actions"><button className="secondary-button" aria-pressed={mergeActive} onClick={onToggleMerge} disabled={busy || trimMode}>⇄ Klip összevonás</button><button className="secondary-button trim-open-button" onClick={handleStartTrim} disabled={busy || mergeActive || trimDuration <= 0}>✂ Vágás</button><div className="inline-badge">{clip.fileName}</div></div> : null}
       </div>
 
       {clip ? (
@@ -130,11 +133,11 @@ export function ClipPlayerPanel({
               <div className="controls-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '24px', alignItems: 'end' }}>
                 <label className="field clip-editor-field"><span>Feltöltő</span><select value={uploaderTagId} onChange={(event) => setUploaderTagId(Number(event.target.value) || '')}><option value="">Válassz feltöltőt...</option>{tags.filter((tag) => uploaderNames.includes(tag.name)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
                 <label className="field clip-editor-field"><span>Tárgy</span><select value={subjectTagId} onChange={(event) => setSubjectTagId(Number(event.target.value) || '')}><option value="">Válassz tárgyat...</option>{tags.filter((tag) => !uploaderNames.includes(tag.name)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
-                <label className="field clip-editor-field"><span>Végleges név</span><div className="clip-name-row"><input value={pendingName} onChange={(event) => setPendingName(event.target.value)} placeholder="clutch-1v3-inferno" /><button className="primary-button" onClick={() => void handleSaveName()} disabled={!pendingName.trim() || isSavingName}>Mentés</button></div></label>
+                <label className="field clip-editor-field"><span>Végleges név</span><div className="clip-name-row"><input value={pendingName} onChange={(event) => setPendingName(event.target.value)} placeholder="clutch-1v3-inferno" /><button className="primary-button" onClick={() => void handleSaveName()} disabled={busy || !pendingName.trim() || isSavingName}>Mentés</button></div></label>
               </div>
               <div className="action-row" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                <button className="secondary-button" onClick={() => void onClearAnnotation(clip.relativePath)} disabled={!clip.assignedName || isClearingName}>Név törlése</button>
-                <button className="ghost-button" onClick={() => void onDelete(clip)} disabled={isDeleting}>Kukába helyezés</button>
+                <button className="secondary-button" onClick={() => void onClearAnnotation(clip.relativePath)} disabled={busy || !clip.assignedName || isClearingName}>Név törlése</button>
+                <button className="ghost-button" onClick={() => void onDelete(clip)} disabled={busy || isDeleting}>Kukába helyezés</button>
               </div>
             </div>
           )}

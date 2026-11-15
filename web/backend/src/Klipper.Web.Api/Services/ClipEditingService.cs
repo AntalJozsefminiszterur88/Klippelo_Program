@@ -13,7 +13,8 @@ public sealed class ClipEditingService(
     IHashService hashService,
     IClipThumbnailService thumbnailService,
     ClipCatalog catalog,
-    SourceRootChangeMonitor changeMonitor)
+    SourceRootChangeMonitor changeMonitor,
+    MergeUndoHistory? mergeHistory = null)
 {
     public async Task SaveAnnotationAsync(
         SaveAnnotationRequest request,
@@ -94,6 +95,7 @@ public sealed class ClipEditingService(
             Path.GetRelativePath(settings.SourceRootPath, targetPath));
 
         await MoveAnnotationAsync(settings.SourceRootPath, clip.RelativePath, newRelativePath, cancellationToken);
+        mergeHistory?.RenameOutput(clip.FullPath, targetPath, newRelativePath);
         changeMonitor.MarkChanged("clip-renamed");
 
         return new RenameClipResultDto(

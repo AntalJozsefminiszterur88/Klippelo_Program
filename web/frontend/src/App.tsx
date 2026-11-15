@@ -17,6 +17,8 @@ import { ClipLibrary } from './components/ClipLibrary'
 import { ClipPlayerPanel } from './components/ClipPlayerPanel'
 import { RenderPanel } from './components/RenderPanel'
 import { SettingsPanel } from './components/SettingsPanel'
+import { useClipMerge } from './hooks/useClipMerge'
+import { ClipMergePanel } from './components/ClipMergePanel'
 import { useSourceRootEvents } from './hooks/useSourceRootEvents'
 
 type ScreenMode = 'workspace' | 'settings'
@@ -38,9 +40,15 @@ function App() {
 
   const { workspaceQuery, workspace, exportProgress, tags } = useWorkspaceQueries(currentFolder, currentPage)
   const { contextMenu, contextMenuRef, closeContextMenu, openContextMenu } = useClipContextMenu()
+  const merge = useClipMerge((result) => {
+    const folder = result.relativePath.includes('/') ? result.relativePath.slice(0, result.relativePath.lastIndexOf('/')) : null
+    setCurrentFolder(folder)
+    setCurrentPage(1)
+  }, () => { setCurrentPage(1) })
+
   const { selectedClip, setSelectedClipPath, autoplayClipPath, setAutoplayClipPath,
     pendingDeletedSelectionRef, hasPreviousClip, hasNextClip, handleSelectAdjacentClip,
-  } = useClipNavigation(workspace, screenMode === 'workspace' && !trimMode, closeContextMenu)
+  } = useClipNavigation(workspace, screenMode === 'workspace' && !trimMode && !merge.active, closeContextMenu)
   const { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation,
     syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, trimMessage, exportResult, setExportResult,
   } = useWorkspaceOperations(() => {
@@ -86,11 +94,14 @@ function App() {
     clearAnnotationMutation.isPending ||
     deleteClipMutation.isPending ||
     trimMutation.isPending ||
+    merge.working ||
+    merge.preview.isFetching ||
     syncMetadataMutation.isPending ||
     exportMutation.isPending ||
     exportProgress?.isRunning === true
 
   function handleFolderOpen(relativePath: string | null) {
+    if (merge.working) return
     pendingScrollRestoreRef.current = window.scrollY
     closeContextMenu()
 
@@ -178,6 +189,7 @@ function App() {
             <button
               className="ghost-button"
               onClick={handleToggleSettings}
+              disabled={busy}
             >
               {screenMode === 'workspace' ? 'Beállítások' : 'Vissza a nézőhöz'}
             </button>
@@ -196,6 +208,13 @@ function App() {
         ) : (
           <>
             {trimMessage ? <p className="trim-feedback" role="status">{trimMessage}</p> : null}
+            {(merge.message || merge.history.data) && <div className="merge-feedback" role="status">
+              <div><p>{merge.message ?? `Legutóbbi összevonás: ${merge.history.data?.name}`}</p>
+                {merge.history.data && <small>{merge.history.data.sourceCount} eredeti klip visszaállítható a program bezárásáig.</small>}</div>
+              {merge.history.data && <button className="secondary-button" disabled={busy}
+                onClick={() => merge.undo.mutate(merge.history.data!.id)}>{merge.undo.isPending ? 'Visszaállítás…' : '↶ Összevonás visszavonása'}</button>}
+            </div>}
+            {merge.undo.error && <p className="merge-error" role="alert">{merge.undo.error.message}</p>}
             <section className="workspace-grid">
               <ClipPlayerPanel
                 key={selectedClip?.streamUrl ?? 'empty'}
@@ -216,6 +235,8 @@ function App() {
                 onTrim={(request) => trimMutation.mutateAsync(request)}
                 onUploaderTagChange={setExportUploaderTagId}
                 onTrimModeChange={setTrimMode}
+                mergeActive={merge.active}
+                onToggleMerge={merge.toggle}
               />
               <RenderPanel
                 workspace={workspace}
@@ -240,6 +261,11 @@ function App() {
               isLoading={workspaceQuery.isLoading}
               error={workspaceQuery.error instanceof Error ? workspaceQuery.error : null}
               onFolderOpen={handleFolderOpen}
+              mergeActive={merge.active}
+              mergeSelectedPaths={merge.active ? merge.selected.map(c => c.relativePath) : []}
+              mergeTools={<ClipMergePanel merge={merge} busy={busy} />}
+              mergeWorking={merge.working}
+              onMergeSelect={merge.toggleClip}
               onSelectClip={(relativePath) => {
                 closeContextMenu()
                 setAutoplayClipPath(null)

@@ -87,6 +87,31 @@ export interface TrimClipResultDto {
   outputSizeBytes: number
 }
 
+export interface MergeClipsRequest { relativePaths: string[]; customName?: string }
+export interface MergePreviewPartDto {
+  relativePath: string
+  fileName: string
+  durationSeconds: number
+  timelineStartSeconds: number
+  skipSeconds: number
+  keepSeconds: number
+  gapBeforeSeconds: number
+}
+export interface MergePreviewDto {
+  parts: MergePreviewPartDto[]
+  outputDurationSeconds: number
+  removedOverlapSeconds: number
+  removedGapSeconds: number
+  recordedAtUtc: string
+}
+export interface MergeResultDto {
+  relativePath: string
+  outputDurationSeconds: number
+  undoId: string
+  warnings: string[]
+}
+export interface MergeUndoDto { id: string; name: string; sourceCount: number }
+
 export interface ExportRequest {
   forceLocalExport: boolean
   uploaderTagId?: number | null

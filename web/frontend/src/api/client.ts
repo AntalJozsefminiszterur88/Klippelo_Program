@@ -10,6 +10,10 @@ import type {
   TrimClipResultDto,
   UpdateSettingsRequest,
   WorkspaceStateDto,
+  MergeClipsRequest,
+  MergePreviewDto,
+  MergeResultDto,
+  MergeUndoDto,
 } from './contracts'
 
 async function readProblem(response: Response): Promise<never> {
@@ -127,5 +131,24 @@ export async function fetchTags(serverUrl: string): Promise<TagDto[]> {
 export function syncMetadata(): Promise<void> {
   return requestVoid('/api/workspace/sync-metadata', {
     method: 'POST',
+  })
+}
+
+export function previewMerge(request: MergeClipsRequest, signal?: AbortSignal): Promise<MergePreviewDto> {
+  return requestJson('/api/workspace/clips/merge/preview', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal,
+  })
+}
+export function mergeClips(request: MergeClipsRequest): Promise<MergeResultDto> {
+  return requestJson('/api/workspace/clips/merge', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+  })
+}
+export function fetchMergeUndo(): Promise<MergeUndoDto | null> {
+  return requestJson('/api/workspace/clips/merge/undo')
+}
+export function undoMerge(id: string): Promise<{ restoredRelativePaths: string[] }> {
+  return requestJson('/api/workspace/clips/merge/undo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }),
   })
 }
