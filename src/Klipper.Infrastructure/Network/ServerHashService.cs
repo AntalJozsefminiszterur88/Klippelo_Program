@@ -3,7 +3,7 @@ using Klipper.Core.Abstractions;
 
 namespace Klipper.Infrastructure.Network;
 
-public sealed class ServerHashService(HttpClient httpClient) : IServerHashService
+public sealed class ServerHashService(HttpClient httpClient, KlipperApiAuth apiAuth) : IServerHashService
 {
     public async Task<IReadOnlySet<string>> GetUploadedHashesAsync(
         string serverUrl,
@@ -15,7 +15,9 @@ public sealed class ServerHashService(HttpClient httpClient) : IServerHashServic
         }
 
         var endpoint = $"{serverUrl.TrimEnd('/')}/api/videos/get-uploaded-hashes";
-        using var response = await httpClient.GetAsync(endpoint, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Authorization = apiAuth.CreateBearerHeader();
+        using var response = await httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -35,7 +37,9 @@ public sealed class ServerHashService(HttpClient httpClient) : IServerHashServic
         }
 
         var endpoint = $"{serverUrl.TrimEnd('/')}/api/videos/sync-metadata";
-        using var response = await httpClient.GetAsync(endpoint, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Authorization = apiAuth.CreateBearerHeader();
+        using var response = await httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);

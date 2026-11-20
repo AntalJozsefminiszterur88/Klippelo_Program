@@ -9,7 +9,7 @@ using Klipper.Core.Models;
 
 namespace Klipper.Infrastructure.Network;
 
-public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerHashService serverHashes) : IClipUploadService
+public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerHashService serverHashes, KlipperApiAuth apiAuth) : IClipUploadService
 {
     public const string ClientName = "ClipUpload";
     public static readonly TimeSpan UploadTimeout = TimeSpan.FromMinutes(30);
@@ -40,7 +40,7 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
         var endpoint = $"{serverUrl.TrimEnd('/')}/api/klipper/batches/{batchId}";
         var totalBytes = manifest.Clips.Sum(file => file.Size);
         using var client = clientFactory.CreateClient(ClientName);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "INTERNAL_BYPASS");
+        client.DefaultRequestHeaders.Authorization = apiAuth.CreateBearerHeader();
 
         for (var attempt = 1; ; attempt++)
         {

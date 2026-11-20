@@ -29,6 +29,52 @@ def resource_path(relative_path):
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
+def _read_klipper_secret_from_env_file(env_path):
+    if not env_path or not os.path.isfile(env_path):
+        return None
+    try:
+        with open(env_path, "r", encoding="utf-8") as handle:
+            for raw_line in handle:
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("export "):
+                    line = line[len("export "):].lstrip()
+                if "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key.strip() != "KLIPPER_API_SECRET":
+                    continue
+                value = value.strip()
+                if len(value) >= 2 and ((value[0] == '"' and value[-1] == '"') or (value[0] == "'" and value[-1] == "'")):
+                    value = value[1:-1].strip()
+                if value:
+                    return value
+    except OSError:
+        return None
+    return None
+
+def load_klipper_api_secret():
+    env_val = os.environ.get("KLIPPER_API_SECRET", "").strip()
+    if env_val:
+        return env_val
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"),
+        os.path.join(os.getcwd(), ".env"),
+        os.path.expanduser("~/.config/Klipper/.env"),
+    ]
+    for candidate in candidates:
+        secret = _read_klipper_secret_from_env_file(candidate)
+        if secret:
+            return secret
+    return None
+
+def build_klipper_auth_headers():
+    secret = load_klipper_api_secret()
+    if not secret:
+        return {}
+    return {"Authorization": f"Bearer {secret}"}
+
 try:
     myappid = 'umgkl.medal.uploader.v4.hash_sync'
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
@@ -211,7 +257,7 @@ class DetectiveWindow(ctk.CTkToplevel):
             server_hashes = None
             try:
                 api_endpoint = f"{server_url.rstrip('/')}/api/videos/get-uploaded-hashes"
-                response = requests.get(api_endpoint, timeout=10)
+                response = requests.get(api_endpoint, headers=build_klipper_auth_headers(), timeout=10)
                 response.raise_for_status()
                 server_hashes = set(response.json())
             except Exception as e:
@@ -892,7 +938,7 @@ class MedalUploaderTool(ctk.CTk):
 
             self.log("Kapcsolódás a szerverhez...")
             api_endpoint = f"{server_url.rstrip('/')}/api/videos/get-uploaded-hashes"
-            response = requests.get(api_endpoint, timeout=10)
+            response = requests.get(api_endpoint, headers=build_klipper_auth_headers(), timeout=10)
             response.raise_for_status()
             server_hashes = set(response.json())
             self.log(f"Szerveren lévő klipek (hash) száma: {len(server_hashes)}.")

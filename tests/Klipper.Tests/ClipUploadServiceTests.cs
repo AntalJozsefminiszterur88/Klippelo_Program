@@ -25,6 +25,7 @@ public sealed class ClipUploadServiceTests : IDisposable
         var factory = new Factory(async (request, token) =>
         {
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
+            Assert.Equal("test-klipper-secret", request.Headers.Authorization?.Parameter);
             requests.Add(request.RequestUri!.AbsolutePath);
 
             if (requests.Count == 1)
@@ -55,7 +56,7 @@ public sealed class ClipUploadServiceTests : IDisposable
             new ClipUploadFile(second, new string('b', 40), "Másik klip", 2, null),
         };
 
-        await new ClipUploadService(factory, new FixedHashes()).UploadAsync("https://example.test", files);
+        await new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync("https://example.test", files);
 
         Assert.Equal(new[] { "first-video", "second-video" }, stagedBodies);
         Assert.EndsWith("/commit", requests[^1]);
@@ -80,7 +81,7 @@ public sealed class ClipUploadServiceTests : IDisposable
             return Task.FromResult(Json(HttpStatusCode.OK, "{\"received\":true}"));
         });
 
-        await new ClipUploadService(factory, new FixedHashes()).UploadAsync("https://example.test", new[]
+        await new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync("https://example.test", new[]
         {
             new ClipUploadFile(first, firstHash, "Első"),
             new ClipUploadFile(second, new string('b', 40), "Második"),
@@ -107,14 +108,14 @@ public sealed class ClipUploadServiceTests : IDisposable
         });
         var firstHash = new string('a', 40);
         var secondHash = new string('b', 40);
-        var service = new ClipUploadService(factory, new FixedHashes());
+        var service = new ClipUploadService(factory, new FixedHashes(), TestAuth());
 
         await service.UploadAsync("https://example.test", new[]
         {
             new ClipUploadFile(second, secondHash, "Második", 3, 2),
             new ClipUploadFile(first, firstHash, "Első", 2, 3),
         });
-        await new ClipUploadService(factory, new FixedHashes()).UploadAsync("https://example.test", new[]
+        await new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync("https://example.test", new[]
         {
             new ClipUploadFile(first, firstHash, "Első", 2, 3),
             new ClipUploadFile(second, secondHash, "Második", 3, 2),
@@ -141,7 +142,7 @@ public sealed class ClipUploadServiceTests : IDisposable
         });
         var hashes = new FixedHashes(hash);
 
-        await new ClipUploadService(factory, hashes).UploadAsync("https://example.test",
+        await new ClipUploadService(factory, hashes, TestAuth()).UploadAsync("https://example.test",
             new[] { new ClipUploadFile(file, hash, "Klip") });
 
         Assert.True(hashes.Calls > 0);
@@ -158,7 +159,7 @@ public sealed class ClipUploadServiceTests : IDisposable
             }));
 
         var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
-            new ClipUploadService(factory, new FixedHashes()).UploadAsync("https://example.test",
+            new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync("https://example.test",
                 new[] { new ClipUploadFile(file, new string('d', 40), "Klip") }));
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, error.StatusCode);
@@ -180,11 +181,72 @@ public sealed class ClipUploadServiceTests : IDisposable
         });
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ClipUploadService(factory, new FixedHashes()).UploadAsync("https://example.test",
+            new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync("https://example.test",
                 new[] { new ClipUploadFile(file, new string('e', 40), "Klip") }, cancellation.Token));
 
         Assert.Equal(1, calls);
     }
+
+    [Fact]
+    public async Task UploadThrowsWhenSecretIsMissing()
+    {
+        var file = await CreateFileAsync("clip.mp4", "video");
+        var calls = 0;
+        var factory = new Factory((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Json(HttpStatusCode.OK, "{}"));
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ClipUploadService(factory, new FixedHashes(), new KlipperApiAuth((string?)null)).UploadAsync(
+                "https://example.test",
+                new[] { new ClipUploadFile(file, new string('f', 40), "Klip") }));
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task ServerHashServiceSendsBearerSecretOnHashesAndSyncMetadata()
+    {
+        var seen = new List<(string Path, string? Scheme, string? Parameter)>();
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            seen.Add((request.RequestUri!.AbsolutePath, request.Headers.Authorization?.Scheme, request.Headers.Authorization?.Parameter));
+            if (request.RequestUri.AbsolutePath.EndsWith("/get-uploaded-hashes"))
+            {
+                return Task.FromResult(Json(HttpStatusCode.OK, "[\"abc123\"]"));
+            }
+
+            return Task.FromResult(Json(HttpStatusCode.OK, "{\"abc123\":{\"name\":\"Klip\",\"tags\":[{\"id\":2,\"name\":\"Balázs\"}]}}"));
+        }));
+
+        var service = new ServerHashService(client, new KlipperApiAuth("sync-secret-123"));
+        var hashes = await service.GetUploadedHashesAsync("https://example.test");
+        var metadata = await service.GetUploadedMetadataAsync("https://example.test");
+
+        Assert.Contains("abc123", hashes);
+        Assert.True(metadata.ContainsKey("abc123"));
+        Assert.Equal(2, seen.Count);
+        Assert.Equal(("/api/videos/get-uploaded-hashes", "Bearer", "sync-secret-123"), seen[0]);
+        Assert.Equal(("/api/videos/sync-metadata", "Bearer", "sync-secret-123"), seen[1]);
+    }
+
+    [Fact]
+    public async Task ReadSecretFromEnvFileSupportsPlainQuotedAndExportedLines()
+    {
+        var quotedEnv = await CreateFileAsync("quoted.env", "# Comment\nOTHER=1\nexport KLIPPER_API_SECRET=\"quoted-secret\"\n");
+        var singleEnv = await CreateFileAsync("single.env", "KLIPPER_API_SECRET='single-secret'\n");
+        var plainEnv = await CreateFileAsync("plain.env", "KLIPPER_API_SECRET=plain-secret\n");
+        var emptyEnv = await CreateFileAsync("empty.env", "# nothing here\nKLIPPER_API_SECRET=   \n");
+
+        Assert.Equal("quoted-secret", KlipperApiAuth.ReadSecretFromEnvFile(quotedEnv));
+        Assert.Equal("single-secret", KlipperApiAuth.ReadSecretFromEnvFile(singleEnv));
+        Assert.Equal("plain-secret", KlipperApiAuth.ReadSecretFromEnvFile(plainEnv));
+        Assert.Null(KlipperApiAuth.ReadSecretFromEnvFile(emptyEnv));
+    }
+
+    private static KlipperApiAuth TestAuth() => new("test-klipper-secret");
 
     private async Task<string> CreateFileAsync(string name, string contents)
     {

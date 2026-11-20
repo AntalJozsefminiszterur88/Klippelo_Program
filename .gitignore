@@ -33,3 +33,8 @@ Exported Videos/
 *.avi
 *.webm
 *.wmv
+
+# Titkos környezeti változók (pl. KLIPPER_API_SECRET)
+.env
+.env.*
+!.env.example

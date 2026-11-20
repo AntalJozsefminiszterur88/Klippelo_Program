@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IClipTrimService, FfmpegClipTrimService>();
         services.AddSingleton<IClipTrashService, SystemClipTrashService>();
         services.AddSingleton<IHashService, PartialSha1HashService>();
+        services.AddSingleton<KlipperApiAuth>();
         services.AddHttpClient<IServerHashService, ServerHashService>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
