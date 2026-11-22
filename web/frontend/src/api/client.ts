@@ -45,6 +45,19 @@ async function requestVoid(input: RequestInfo, init?: RequestInit): Promise<void
   }
 }
 
+export interface VatiVisionShareResponse {
+  ok: boolean
+  sourceKey?: string
+  windowTitle?: string
+  message: string
+}
+
+export function shareWithVatiVision(): Promise<VatiVisionShareResponse> {
+  return requestJson<VatiVisionShareResponse>('/api/system/vativision/share', {
+    method: 'POST',
+  })
+}
+
 export function fetchWorkspace(folder: string | null, page: number, pageSize: number): Promise<WorkspaceStateDto> {
   const params = new URLSearchParams()
   if (folder) params.append('folder', folder)

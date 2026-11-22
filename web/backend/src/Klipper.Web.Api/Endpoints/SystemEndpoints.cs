@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Klipper.Web.Api.Contracts;
 using Klipper.Web.Api.Services;
@@ -6,10 +8,19 @@ namespace Klipper.Web.Api.Endpoints;
 
 public static class SystemEndpoints
 {
+    private static readonly HttpClient VatiVisionHttpClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(3),
+    };
+
     public static RouteGroupBuilder MapSystemEndpoints(this RouteGroupBuilder group)
     {
         group.MapGet("/system/health", () => Results.Ok(new { status = "ok" }))
             .WithName("Health")
+            .WithOpenApi();
+
+        group.MapPost("/system/vativision/share", ShareWithVatiVisionAsync)
+            .WithName("ShareWithVatiVision")
             .WithOpenApi();
 
         group.MapGet("/events/source-root", StreamSourceRootEventsAsync)
@@ -17,6 +28,72 @@ public static class SystemEndpoints
             .ExcludeFromDescription();
 
         return group;
+    }
+
+    private static async Task<IResult> ShareWithVatiVisionAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var jsonPayload = JsonSerializer.Serialize(new
+            {
+                titleQuery = "Klipper Pro",
+                startBroadcast = true,
+            });
+            using var content = new StringContent(
+                jsonPayload,
+                System.Text.Encoding.UTF8,
+                "application/json");
+            using var response = await VatiVisionHttpClient.PostAsync(
+                "http://127.0.0.1:47831/api/share-window",
+                content,
+                cancellationToken);
+
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = ExtractVatiVisionMessage(body)
+                    ?? $"A VatiVision Broadcaster hibát jelzett (HTTP {(int)response.StatusCode}).";
+                return Results.Problem(
+                    detail: detail,
+                    statusCode: (int)response.StatusCode);
+            }
+
+            return Results.Content(body, "application/json");
+        }
+        catch (HttpRequestException)
+        {
+            return Results.Problem(
+                detail: "A VatiVision Broadcaster nem fut. Indítsd el a VatiVision Pro alkalmazást, majd próbáld újra.",
+                statusCode: (int)HttpStatusCode.ServiceUnavailable);
+        }
+        catch (TaskCanceledException)
+        {
+            return Results.Problem(
+                detail: "A VatiVision Broadcaster nem válaszolt időben.",
+                statusCode: (int)HttpStatusCode.GatewayTimeout);
+        }
+    }
+
+    private static string? ExtractVatiVisionMessage(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var message))
+            {
+                return message.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
     }
 
     private static async Task StreamSourceRootEventsAsync(

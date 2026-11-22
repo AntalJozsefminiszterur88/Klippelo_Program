@@ -8,6 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import type { ClipItemDto, SettingsDto } from './api/contracts'
 import { clipsPerPage, useWorkspaceQueries } from './hooks/useWorkspaceQueries'
+import { shareWithVatiVision } from './api/client'
 import { useWorkspaceOperations } from './hooks/useWorkspaceOperations'
 import { useClipContextMenu } from './hooks/useClipContextMenu'
 import { useClipActions } from './hooks/useClipActions'
@@ -36,6 +37,8 @@ function App() {
   })
   const [exportUploaderTagId, setExportUploaderTagId] = useState<number | ''>('')
   const [trimMode, setTrimMode] = useState(false)
+  const [vatiVisionBusy, setVatiVisionBusy] = useState(false)
+  const [vatiVisionFeedback, setVatiVisionFeedback] = useState<{ ok: boolean; text: string } | null>(null)
   const pendingScrollRestoreRef = useRef<number | null>(null)
 
   const { workspaceQuery, workspace, exportProgress, tags } = useWorkspaceQueries(currentFolder, currentPage)
@@ -159,6 +162,26 @@ function App() {
     await syncMetadataMutation.mutateAsync()
   }
 
+  async function handleShareWithVatiVision() {
+    if (vatiVisionBusy) return
+    setVatiVisionBusy(true)
+    setVatiVisionFeedback(null)
+    try {
+      const result = await shareWithVatiVision()
+      setVatiVisionFeedback({ ok: true, text: result.message || 'VatiVision átváltva a Klipper Pro ablakra.' })
+      window.setTimeout(() => {
+        setVatiVisionFeedback((current) => (current?.ok ? null : current))
+      }, 4500)
+    } catch (error) {
+      setVatiVisionFeedback({
+        ok: false,
+        text: error instanceof Error ? error.message : 'Nem sikerült elérni a VatiVision Pro-t.',
+      })
+    } finally {
+      setVatiVisionBusy(false)
+    }
+  }
+
   return (
     <div className="app-shell">
       <div className="backdrop backdrop-one" />
@@ -193,8 +216,27 @@ function App() {
             >
               {screenMode === 'workspace' ? 'Beállítások' : 'Vissza a nézőhöz'}
             </button>
+            <button
+              type="button"
+              className={`vativision-share-button${vatiVisionFeedback ? (vatiVisionFeedback.ok ? ' is-success' : ' is-error') : ''}`}
+              onClick={() => void handleShareWithVatiVision()}
+              disabled={vatiVisionBusy}
+              title={vatiVisionFeedback?.text ?? 'Átváltás VatiVision Pro közvetítésre (kép + hang)'}
+              aria-label="Átváltás VatiVision Pro közvetítésre"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M16 13l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+                <rect x="2" y="6" width="14" height="12" rx="2" />
+              </svg>
+            </button>
           </div>
         </header>
+
+        {vatiVisionFeedback ? (
+          <p className={vatiVisionFeedback.ok ? 'trim-feedback' : 'merge-error'} role="status">
+            {vatiVisionFeedback.text}
+          </p>
+        ) : null}
 
         {screenMode === 'settings' ? (
           <SettingsPanel
