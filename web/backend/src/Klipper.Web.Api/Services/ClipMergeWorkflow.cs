@@ -100,21 +100,29 @@ public sealed class ClipMergeWorkflow(
         {
             await media.RenderAsync(plan, tempPath, ct);
             var allAnnotations = await annotations.LoadAsync(root, ct);
-            var sources = new List<MergeSourceBackup>();
+            var sources = new MergeSourceBackup[plan.Parts.Count];
             Directory.CreateDirectory(backupDir);
-            foreach (var part in plan.Parts)
+            using (var gate = new SemaphoreSlim(MediaThreading.ParallelTaskLimit(plan.Parts.Count)))
             {
-                var clip = part.Input.Clip;
-                var current = new FileInfo(clip.FullPath);
-                if (!current.Exists || current.Length != clip.SizeBytes || current.LastWriteTimeUtc != clip.ModifiedAtUtc.UtcDateTime)
-                    throw new InvalidOperationException("Egy forrásklip megváltozott az összevonás közben. Próbáld újra.");
-                var backup = Path.Combine(backupDir, sources.Count + ".backup");
-                await CopyAsync(clip.FullPath, backup, ct);
-                current.Refresh();
-                if (!current.Exists || current.Length != clip.SizeBytes || current.LastWriteTimeUtc != clip.ModifiedAtUtc.UtcDateTime)
-                    throw new InvalidOperationException("Egy forrásklip megváltozott a másolás közben. Próbáld újra.");
-                allAnnotations.TryGetValue(clip.RelativePath, out var annotation);
-                sources.Add(new(clip, backup, await HashAsync(backup, ct), annotation));
+                await Task.WhenAll(plan.Parts.Select(async (part, index) =>
+                {
+                    await gate.WaitAsync(ct);
+                    try
+                    {
+                        var clip = part.Input.Clip;
+                        var current = new FileInfo(clip.FullPath);
+                        if (!current.Exists || current.Length != clip.SizeBytes || current.LastWriteTimeUtc != clip.ModifiedAtUtc.UtcDateTime)
+                            throw new InvalidOperationException("Egy forrásklip megváltozott az összevonás közben. Próbáld újra.");
+                        var backup = Path.Combine(backupDir, index + ".backup");
+                        var hash = await CopyAndHashAsync(clip.FullPath, backup, ct);
+                        current.Refresh();
+                        if (!current.Exists || current.Length != clip.SizeBytes || current.LastWriteTimeUtc != clip.ModifiedAtUtc.UtcDateTime)
+                            throw new InvalidOperationException("Egy forrásklip megváltozott a másolás közben. Próbáld újra.");
+                        allAnnotations.TryGetValue(clip.RelativePath, out var annotation);
+                        sources[index] = new(clip, backup, hash, annotation);
+                    }
+                    finally { gate.Release(); }
+                }));
             }
             ct.ThrowIfCancellationRequested();
             // Publishing and moving sources must finish even if the browser disconnects.
@@ -199,6 +207,21 @@ public sealed class ClipMergeWorkflow(
         history.Complete(id);
         monitor.MarkChanged("clip-merge-undone");
         return new(entry.Sources.Select(s => s.Clip.RelativePath).ToArray());
+    }
+
+    private static async Task<string> CopyAndHashAsync(string from, string to, CancellationToken ct)
+    {
+        using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[128 * 1024];
+        await using var input = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.Read, buffer.Length, useAsync: true);
+        await using var output = new FileStream(to, FileMode.CreateNew, FileAccess.Write, FileShare.None, buffer.Length, useAsync: true);
+        int read;
+        while ((read = await input.ReadAsync(buffer, ct)) > 0)
+        {
+            hasher.AppendData(buffer, 0, read);
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+        return Convert.ToHexString(hasher.GetHashAndReset());
     }
 
     private static async Task CopyAsync(string from, string to, CancellationToken ct)

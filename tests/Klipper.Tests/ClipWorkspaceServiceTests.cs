@@ -162,6 +162,43 @@ public sealed class ClipWorkspaceServiceTests
         }
     }
 
+    [Fact]
+    public async Task GetWorkspaceStateAsync_ClampsOutOfRangePageToLastAvailablePage()
+    {
+        var sourceRoot = CreateTempDirectory();
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await File.WriteAllTextAsync(Path.Combine(sourceRoot, $"clip_{i}.mp4"), "video");
+            }
+
+            var settingsStore = new FakeAppSettingsStore(new AppSettings(sourceRoot, sourceRoot, string.Empty));
+            using var monitor = new SourceRootChangeMonitor(settingsStore);
+            var service = CreateWorkspaceService(
+                settingsStore,
+                new FileSystemClipBrowserService(),
+                new FakeClipAnnotationStore(),
+                new RecordingClipExportService(),
+                new FakeClipTrimService(),
+                new FakeThumbnailService(),
+                new PartialSha1HashService(),
+                new FakeServerHashService(),
+                monitor,
+                new FakeClipTrashService());
+
+            var state = await service.GetWorkspaceStateAsync(ClipWorkspaceService.AllFoldersToken, page: 5, pageSize: 2);
+            Assert.Equal(2, state.Page);
+            Assert.Equal(2, state.PageSize);
+            Assert.Equal(3, state.TotalClipsInFolder);
+            Assert.Single(state.Clips);
+        }
+        finally
+        {
+            Directory.Delete(sourceRoot, recursive: true);
+        }
+    }
+
     private sealed class FakeClipTrashService : IClipTrashService
     {
         public bool FailMove { get; init; }

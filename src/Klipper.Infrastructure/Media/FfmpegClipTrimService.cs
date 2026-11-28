@@ -59,7 +59,7 @@ public sealed class FfmpegClipTrimService : IClipTrimService
 
         try
         {
-            var arguments = BuildArguments(request, probe.HasAudio, tempPath);
+            var arguments = BuildArguments(request, probe.AudioTrackCount, tempPath, Environment.ProcessorCount);
             await MediaProcessRunner.RunAsync("ffmpeg", arguments, cancellationToken);
 
             var output = new FileInfo(tempPath);
@@ -84,17 +84,21 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         }
     }
 
-    private static IReadOnlyList<string> BuildArguments(
+    public static IReadOnlyList<string> BuildArguments(
         ClipTrimRequest request,
-        bool hasAudio,
-        string tempPath)
+        int audioTrackCount,
+        string tempPath,
+        int processorCount)
     {
         var arguments = new List<string> { "-hide_banner", "-y" };
         var hasMiddleCut = request.RemoveMiddleStartSeconds.HasValue;
+        var encoderThreads = MediaThreading.EncoderThreads(processorCount).ToString(CultureInfo.InvariantCulture);
 
         if (!hasMiddleCut)
         {
+            var decoderThreads = MediaThreading.DecoderThreads(processorCount, inputCount: 1).ToString(CultureInfo.InvariantCulture);
             arguments.AddRange([
+                "-threads", decoderThreads,
                 "-ss", Format(request.KeepStartSeconds),
                 "-i", request.Clip.FullPath,
                 "-t", Format(request.KeepEndSeconds - request.KeepStartSeconds),
@@ -106,34 +110,50 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         {
             var middleStart = request.RemoveMiddleStartSeconds!.Value;
             var middleEnd = request.RemoveMiddleEndSeconds!.Value;
-            arguments.AddRange(["-i", request.Clip.FullPath]);
+            var firstDuration = middleStart - request.KeepStartSeconds;
+            var secondDuration = request.KeepEndSeconds - middleEnd;
+            var decoderThreads = MediaThreading.DecoderThreads(processorCount, inputCount: 2).ToString(CultureInfo.InvariantCulture);
+            var filterThreads = MediaThreading.FilterThreads(processorCount).ToString(CultureInfo.InvariantCulture);
 
-            var filter = hasAudio
-                ? $"[0:v]trim=start={Format(request.KeepStartSeconds)}:end={Format(middleStart)},setpts=PTS-STARTPTS[v0];" +
-                  $"[0:a]atrim=start={Format(request.KeepStartSeconds)}:end={Format(middleStart)},asetpts=PTS-STARTPTS[a0];" +
-                  $"[0:v]trim=start={Format(middleEnd)}:end={Format(request.KeepEndSeconds)},setpts=PTS-STARTPTS[v1];" +
-                  $"[0:a]atrim=start={Format(middleEnd)}:end={Format(request.KeepEndSeconds)},asetpts=PTS-STARTPTS[a1];" +
-                  "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
-                : $"[0:v]trim=start={Format(request.KeepStartSeconds)}:end={Format(middleStart)},setpts=PTS-STARTPTS[v0];" +
-                  $"[0:v]trim=start={Format(middleEnd)}:end={Format(request.KeepEndSeconds)},setpts=PTS-STARTPTS[v1];" +
-                  "[v0][v1]concat=n=2:v=1:a=0[v]";
+            arguments.AddRange([
+                "-filter_complex_threads", filterThreads,
+                "-threads", decoderThreads, "-ss", Format(request.KeepStartSeconds), "-t", Format(firstDuration), "-i", request.Clip.FullPath,
+                "-threads", decoderThreads, "-ss", Format(middleEnd), "-t", Format(secondDuration), "-i", request.Clip.FullPath
+            ]);
 
-            arguments.AddRange(["-filter_complex", filter, "-map", "[v]"]);
-            if (hasAudio)
+            var filters = new List<string>
             {
-                arguments.AddRange(["-map", "[a]"]);
+                "[0:v:0]setpts=PTS-STARTPTS[v0]",
+                "[1:v:0]setpts=PTS-STARTPTS[v1]"
+            };
+            for (var a = 0; a < audioTrackCount; a++)
+            {
+                filters.Add($"[0:a:{a}]asetpts=PTS-STARTPTS[a0_{a}]");
+                filters.Add($"[1:a:{a}]asetpts=PTS-STARTPTS[a1_{a}]");
+            }
+
+            var part0Labels = "[v0]" + string.Concat(Enumerable.Range(0, audioTrackCount).Select(a => $"[a0_{a}]"));
+            var part1Labels = "[v1]" + string.Concat(Enumerable.Range(0, audioTrackCount).Select(a => $"[a1_{a}]"));
+            var audioOutLabels = string.Concat(Enumerable.Range(0, audioTrackCount).Select(a => $"[a{a}]"));
+            filters.Add($"{part0Labels}{part1Labels}concat=n=2:v=1:a={audioTrackCount}[v]{audioOutLabels}");
+
+            arguments.AddRange(["-filter_complex", string.Join(';', filters), "-map", "[v]"]);
+            for (var a = 0; a < audioTrackCount; a++)
+            {
+                arguments.AddRange(["-map", $"[a{a}]"]);
             }
         }
 
         arguments.AddRange([
             "-map_metadata", "0",
             "-c:v", "libx264",
+            "-threads", encoderThreads,
             "-preset", "veryfast",
             "-crf", "18",
             "-pix_fmt", "yuv420p"
         ]);
 
-        if (hasAudio)
+        if (audioTrackCount > 0)
         {
             arguments.AddRange(["-c:a", "aac", "-b:a", "192k"]);
         }
@@ -201,11 +221,11 @@ public sealed class FfmpegClipTrimService : IClipTrimService
             throw new InvalidOperationException("A videó hossza nem olvasható ki.");
         }
 
-        var hasAudio = document.RootElement.GetProperty("streams")
+        var audioTrackCount = document.RootElement.GetProperty("streams")
             .EnumerateArray()
-            .Any(stream => string.Equals(
+            .Count(stream => string.Equals(
                 stream.GetProperty("codec_type").GetString(), "audio", StringComparison.OrdinalIgnoreCase));
-        return new ProbeInfo(duration, hasAudio);
+        return new ProbeInfo(duration, audioTrackCount);
     }
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
@@ -216,5 +236,5 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         catch { }
     }
 
-    private sealed record ProbeInfo(double DurationSeconds, bool HasAudio);
+    private sealed record ProbeInfo(double DurationSeconds, int AudioTrackCount);
 }

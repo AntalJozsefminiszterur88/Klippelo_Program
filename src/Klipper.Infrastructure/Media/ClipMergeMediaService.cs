@@ -23,8 +23,16 @@ public sealed class ClipMergeMediaService
                 ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).Count() != clips.Count)
             throw new InvalidOperationException("Egy klip csak egyszer szerepelhet a kijelölésben.");
 
-        var inputs = new List<MergeMediaInput>();
-        foreach (var clip in clips) inputs.Add(await ProbeAsync(clip, ct));
+        var inputs = new MergeMediaInput[clips.Count];
+        using (var gate = new SemaphoreSlim(MediaThreading.ParallelTaskLimit(clips.Count)))
+        {
+            await Task.WhenAll(clips.Select(async (clip, index) =>
+            {
+                await gate.WaitAsync(ct);
+                try { inputs[index] = await ProbeAsync(clip, ct); }
+                finally { gate.Release(); }
+            }));
+        }
         if (inputs.Any(i => i.Width != inputs[0].Width || i.Height != inputs[0].Height ||
                             i.AudioTracks != inputs[0].AudioTracks))
             throw new InvalidOperationException("Azonos képméretű és azonos számú hangsávot tartalmazó klipek vonhatók össze.");
@@ -32,11 +40,11 @@ public sealed class ClipMergeMediaService
         // Packet timestamps are relative to the visible beginning (OBS files may also
         // contain negative preroll packets). Shared payloads identify the exact offset,
         // including cases where a longer, later replay starts before an earlier replay.
-        var positions = new double?[inputs.Count];
-        var starts = new double[inputs.Count];
-        var groups = new int[inputs.Count];
+        var positions = new double?[inputs.Length];
+        var starts = new double[inputs.Length];
+        var groups = new int[inputs.Length];
         var group = 0;
-        for (var seed = 0; seed < inputs.Count; seed++)
+        for (var seed = 0; seed < inputs.Length; seed++)
         {
             if (positions[seed].HasValue) continue;
             positions[seed] = 0;
@@ -46,7 +54,7 @@ public sealed class ClipMergeMediaService
             while (queue.TryDequeue(out var i))
             {
                 members.Add(i);
-                for (var j = 0; j < inputs.Count; j++)
+                for (var j = 0; j < inputs.Length; j++)
                 {
                     if (i == j) continue;
                     var offset = SharedOffset(inputs[i], inputs[j]);
@@ -73,7 +81,7 @@ public sealed class ClipMergeMediaService
             group++;
         }
 
-        var ordered = Enumerable.Range(0, inputs.Count).OrderBy(i => starts[i])
+        var ordered = Enumerable.Range(0, inputs.Length).OrderBy(i => starts[i])
             .ThenByDescending(i => inputs[i].Duration).ToArray();
         var origin = starts[ordered[0]];
         var coveredUntil = origin;
@@ -131,11 +139,15 @@ public sealed class ClipMergeMediaService
         return Math.Abs(median - estimated) <= 5 ? median : null;
     }
 
-    public async Task RenderAsync(MergeMediaPlan plan, string outputPath, CancellationToken ct = default)
+    public static IReadOnlyList<string> BuildRenderArguments(MergeMediaPlan plan, string outputPath, int processorCount)
     {
         var parts = plan.Parts.Where(p => p.KeepSeconds > 0.001).ToArray();
-        var args = new List<string> { "-hide_banner", "-loglevel", "error", "-n", "-filter_complex_threads", "1" };
-        foreach (var part in parts) args.AddRange(["-threads", "2", "-i", part.Input.Clip.FullPath]);
+        var decoderThreads = MediaThreading.DecoderThreads(processorCount, parts.Length).ToString(CultureInfo.InvariantCulture);
+        var filterThreads = MediaThreading.FilterThreads(processorCount).ToString(CultureInfo.InvariantCulture);
+        var encoderThreads = MediaThreading.EncoderThreads(processorCount).ToString(CultureInfo.InvariantCulture);
+
+        var args = new List<string> { "-hide_banner", "-loglevel", "error", "-n", "-filter_complex_threads", filterThreads };
+        foreach (var part in parts) args.AddRange(["-threads", decoderThreads, "-i", part.Input.Clip.FullPath]);
         var filters = new List<string>();
         var labels = new List<string>();
         var tracks = parts[0].Input.AudioTracks;
@@ -153,15 +165,28 @@ public sealed class ClipMergeMediaService
                     string.Concat(Enumerable.Range(0, tracks).Select(a => $"[a{a}]")));
         args.AddRange(["-filter_complex", string.Join(';', filters), "-map", "[v]"]);
         for (var a = 0; a < tracks; a++) args.AddRange(["-map", $"[a{a}]"]);
-        args.AddRange(["-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+        args.AddRange(["-c:v", "libx264", "-threads", encoderThreads, "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
             "-fps_mode", "vfr", "-c:a", "aac", "-b:a", "192k", "-metadata", $"creation_time={plan.RecordedAtUtc:O}",
             "-movflags", "+faststart", "-f", "mp4", outputPath]);
+        return args;
+    }
+
+    public static IReadOnlyList<string> BuildVerifyArguments(string outputPath, int processorCount) =>
+        [
+            "-v", "error", "-xerror",
+            "-threads", MediaThreading.DecoderThreads(processorCount, inputCount: 1).ToString(CultureInfo.InvariantCulture),
+            "-i", outputPath, "-map", "0:v", "-map", "0:a?", "-f", "null", "-"
+        ];
+
+    public async Task RenderAsync(MergeMediaPlan plan, string outputPath, CancellationToken ct = default)
+    {
+        var args = BuildRenderArguments(plan, outputPath, Environment.ProcessorCount);
+        var verifyArgs = BuildVerifyArguments(outputPath, Environment.ProcessorCount);
         try
         {
             await MediaProcessRunner.RunAsync("ffmpeg", args, ct);
             // A complete decode checks both the video and the audio before any source is trashed.
-            await MediaProcessRunner.RunAsync("ffmpeg", ["-v", "error", "-xerror", "-threads", "2", "-i", outputPath,
-                "-map", "0:v", "-map", "0:a?", "-f", "null", "-"], ct);
+            await MediaProcessRunner.RunAsync("ffmpeg", verifyArgs, ct);
             var result = await ProbeDurationAsync(outputPath, ct);
             if (Math.Abs(result - plan.Duration) > 0.15 || new FileInfo(outputPath).Length == 0)
                 throw new InvalidOperationException("Az összevont videó ellenőrzése sikertelen. Az eredeti klipek megmaradtak.");

@@ -97,6 +97,9 @@ public sealed class WorkspaceQueryService(
             ? null
             : GetParentRelativePath(currentFolderRelativePath);
         var readyClipCount = annotations.Values.Count(annotation => !string.IsNullOrWhiteSpace(annotation.CustomName));
+        var safePageSize = Math.Max(1, pageSize);
+        var maxPage = Math.Max(1, (int)Math.Ceiling(orderedClips.Count / (double)safePageSize));
+        var effectivePage = Math.Clamp(page, 1, maxPage);
 
         return new WorkspaceStateDto(
             Settings: settingsDto,
@@ -121,11 +124,11 @@ public sealed class WorkspaceQueryService(
                     NormalizeDirectoryRelativePath(folder.RelativePath)))
                 .ToList(),
             TotalClipsInFolder: orderedClips.Count,
-            Page: page,
-            PageSize: pageSize,
+            Page: effectivePage,
+            PageSize: safePageSize,
             Clips: orderedClips
-                .Skip((Math.Max(1, page) - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((effectivePage - 1) * safePageSize)
+                .Take(safePageSize)
                 .Select(clip =>
                 {
                     annotations.TryGetValue(clip.RelativePath, out var annotation);

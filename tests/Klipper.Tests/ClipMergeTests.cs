@@ -190,6 +190,49 @@ public sealed class ClipMergeTests : IAsyncLifetime
         Assert.NotNull(workflow.UndoStatus());
     }
 
+    [Fact]
+    public async Task MediaThreading_AndMergeBuildArguments_ScaleWithProcessorCount()
+    {
+        Assert.Equal(1, MediaThreading.EncoderThreads(1));
+        Assert.Equal(4, MediaThreading.EncoderThreads(4));
+        Assert.Equal(16, MediaThreading.EncoderThreads(16));
+        Assert.Equal(16, MediaThreading.EncoderThreads(32));
+
+        Assert.Equal(16, MediaThreading.FilterThreads(16));
+        Assert.Equal(16, MediaThreading.DecoderThreads(16, inputCount: 1));
+        Assert.Equal(8, MediaThreading.DecoderThreads(16, inputCount: 2));
+        Assert.Equal(4, MediaThreading.DecoderThreads(16, inputCount: 4));
+        Assert.Equal(2, MediaThreading.DecoderThreads(16, inputCount: 24));
+        Assert.Equal(1, MediaThreading.DecoderThreads(1, inputCount: 4));
+
+        Assert.Equal(1, MediaThreading.ParallelTaskLimit(1, 5));
+        Assert.Equal(4, MediaThreading.ParallelTaskLimit(4, 10));
+        Assert.Equal(3, MediaThreading.ParallelTaskLimit(16, 3));
+        Assert.Equal(8, MediaThreading.ParallelTaskLimit(32, 24));
+
+        var a = await Segment(0, 3);
+        var b = await Segment(2, 3);
+        var plan = await media.PlanAsync([a, b]);
+        var renderArgs = ClipMergeMediaService.BuildRenderArguments(plan, Path.Combine(root, "out.mp4"), processorCount: 16).ToList();
+
+        var filterThreadsIdx = renderArgs.IndexOf("-filter_complex_threads");
+        Assert.True(filterThreadsIdx >= 0);
+        Assert.Equal("16", renderArgs[filterThreadsIdx + 1]);
+
+        var firstInputIdx = renderArgs.IndexOf("-i");
+        Assert.Equal(["-threads", "8"], renderArgs.Skip(firstInputIdx - 2).Take(2).ToArray());
+
+        var encoderIdx = renderArgs.IndexOf("-c:v");
+        Assert.Equal("libx264", renderArgs[encoderIdx + 1]);
+        Assert.Equal("-threads", renderArgs[encoderIdx + 2]);
+        Assert.Equal("16", renderArgs[encoderIdx + 3]);
+
+        var verifyArgs = ClipMergeMediaService.BuildVerifyArguments(Path.Combine(root, "out.mp4"), processorCount: 16).ToList();
+        var verifyThreadsIdx = verifyArgs.IndexOf("-threads");
+        Assert.True(verifyThreadsIdx >= 0);
+        Assert.Equal("16", verifyArgs[verifyThreadsIdx + 1]);
+    }
+
     private static string F(double n) => n.ToString(CultureInfo.InvariantCulture);
     private sealed class FakeTrash : IClipTrashService
     {

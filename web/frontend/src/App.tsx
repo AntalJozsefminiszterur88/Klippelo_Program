@@ -6,7 +6,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ClipItemDto, SettingsDto } from './api/contracts'
+import type { ClipItemDto, MergeResultDto, SettingsDto } from './api/contracts'
 import { clipsPerPage, useWorkspaceQueries } from './hooks/useWorkspaceQueries'
 import { shareWithVatiVision } from './api/client'
 import { useWorkspaceOperations } from './hooks/useWorkspaceOperations'
@@ -40,18 +40,21 @@ function App() {
   const [vatiVisionBusy, setVatiVisionBusy] = useState(false)
   const [vatiVisionFeedback, setVatiVisionFeedback] = useState<{ ok: boolean; text: string } | null>(null)
   const pendingScrollRestoreRef = useRef<number | null>(null)
+  const onMergedRef = useRef<(result: MergeResultDto) => void>(() => {})
 
   const { workspaceQuery, workspace, exportProgress, tags } = useWorkspaceQueries(currentFolder, currentPage)
   const { contextMenu, contextMenuRef, closeContextMenu, openContextMenu } = useClipContextMenu()
-  const merge = useClipMerge((result) => {
-    const folder = result.relativePath.includes('/') ? result.relativePath.slice(0, result.relativePath.lastIndexOf('/')) : null
-    setCurrentFolder(folder)
-    setCurrentPage(1)
-  }, () => { setCurrentPage(1) })
+  const merge = useClipMerge((result) => onMergedRef.current(result), () => {})
 
   const { selectedClip, setSelectedClipPath, autoplayClipPath, setAutoplayClipPath,
     pendingDeletedSelectionRef, hasPreviousClip, hasNextClip, handleSelectAdjacentClip,
   } = useClipNavigation(workspace, screenMode === 'workspace' && !trimMode && !merge.active, closeContextMenu)
+
+  useEffect(() => {
+    onMergedRef.current = (result: MergeResultDto) => {
+      pendingDeletedSelectionRef.current = result.relativePath
+    }
+  }, [pendingDeletedSelectionRef])
   const { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation,
     syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, trimMessage, exportResult, setExportResult,
   } = useWorkspaceOperations(() => {
@@ -88,7 +91,8 @@ function App() {
     })
   }, [workspaceQuery.dataUpdatedAt, workspaceQuery.isSuccess])
 
-  const totalPages = workspace ? Math.ceil(workspace.totalClipsInFolder / clipsPerPage) : 1
+  const totalPages = workspace ? Math.max(1, Math.ceil(workspace.totalClipsInFolder / clipsPerPage)) : 1
+  const displayPage = workspace ? Math.min(currentPage, totalPages) : currentPage
 
   const busy =
     workspaceQuery.isLoading ||
@@ -298,7 +302,7 @@ function App() {
               currentFolder={currentFolder}
               allFoldersToken={allFoldersToken}
               selectedClipPath={selectedClip?.relativePath ?? null}
-              currentPage={currentPage}
+              currentPage={displayPage}
               totalPages={totalPages}
               isLoading={workspaceQuery.isLoading}
               error={workspaceQuery.error instanceof Error ? workspaceQuery.error : null}
