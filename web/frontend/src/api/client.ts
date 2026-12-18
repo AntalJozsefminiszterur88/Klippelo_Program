@@ -5,9 +5,12 @@ import type {
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
+  SystemInfoDto,
   TagDto,
   TrimClipRequest,
   TrimClipResultDto,
+  UpdateApplyDto,
+  UpdateCheckDto,
   UpdateSettingsRequest,
   WorkspaceStateDto,
   MergeClipsRequest,
@@ -56,6 +59,45 @@ export function shareWithVatiVision(): Promise<VatiVisionShareResponse> {
   return requestJson<VatiVisionShareResponse>('/api/system/vativision/share', {
     method: 'POST',
   })
+}
+
+export function fetchSystemInfo(): Promise<SystemInfoDto> {
+  return requestJson<SystemInfoDto>('/api/system/info')
+}
+
+export function checkForUpdate(): Promise<UpdateCheckDto> {
+  return requestJson<UpdateCheckDto>('/api/system/update/check')
+}
+
+export function applyUpdate(): Promise<UpdateApplyDto> {
+  return requestJson<UpdateApplyDto>('/api/system/update/apply', {
+    method: 'POST',
+  })
+}
+
+export function pickFolder(initialPath?: string): Promise<{ path: string | null }> {
+  return requestJson<{ path: string | null }>('/api/system/pick-folder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initialPath: initialPath ?? null }),
+  })
+}
+
+export function shutdownApp(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>('/api/system/shutdown', {
+    method: 'POST',
+  })
+}
+
+export async function checkSystemHealth(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/system/health', { cache: 'no-store' })
+    if (!response.ok) return false
+    const payload = (await response.json()) as { status?: string }
+    return payload.status === 'ok'
+  } catch {
+    return false
+  }
 }
 
 export function fetchWorkspace(folder: string | null, page: number, pageSize: number): Promise<WorkspaceStateDto> {

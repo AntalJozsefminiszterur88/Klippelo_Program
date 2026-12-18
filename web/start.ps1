@@ -1,0 +1,171 @@
+﻿param(
+    [switch]$Rebuild,
+    [switch]$NoBrowser
+)
+
+$ErrorActionPreference = "Stop"
+
+$ScriptDir = (Resolve-Path $PSScriptRoot).Path
+$FrontendDir = Join-Path $ScriptDir "frontend"
+$BackendProject = Join-Path $ScriptDir "backend\src\Klipper.Web.Api\Klipper.Web.Api.csproj"
+$BackendDll = Join-Path $ScriptDir "backend\src\Klipper.Web.Api\bin\Debug\net8.0\Klipper.Web.Api.dll"
+$BackendSolution = Join-Path $ScriptDir "Klipper.Web.sln"
+$SharedSrcDir = Join-Path (Split-Path $ScriptDir -Parent) "src"
+$WwwrootIndex = Join-Path $ScriptDir "backend\src\Klipper.Web.Api\wwwroot\index.html"
+
+$DefaultHost = if ($env:KLIPPER_WEB_HOST) { $env:KLIPPER_WEB_HOST } else { "127.0.0.1" }
+$DefaultPort = if ($env:KLIPPER_WEB_PORT) { [int]$env:KLIPPER_WEB_PORT } else { 5188 }
+$MaxPortScan = if ($env:KLIPPER_WEB_PORT_SCAN_LIMIT) { [int]$env:KLIPPER_WEB_PORT_SCAN_LIMIT } else { 20 }
+$NoBrowserEffective = $NoBrowser.IsPresent -or ($env:KLIPPER_WEB_NO_BROWSER -eq "1")
+
+function Require-Command($Name) {
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+        throw "Hiányzó parancs: $Name. Telepítsd, majd próbáld újra."
+    }
+}
+
+function Test-TcpPort([string]$TargetHost, [int]$Port) {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $async = $client.BeginConnect($TargetHost, $Port, $null, $null)
+        if ($async.AsyncWaitHandle.WaitOne(200)) {
+            $client.EndConnect($async)
+            return $true
+        }
+        return $false
+    }
+    catch {
+        return $false
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function Test-KlipperHealth([string]$TargetHost, [int]$Port) {
+    try {
+        $resp = Invoke-RestMethod -Uri "http://$TargetHost`:$Port/api/system/health" -TimeoutSec 2
+        return ($resp.status -eq "ok")
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-FrontendBuildRequired {
+    if ($Rebuild) { return $true }
+    if (-not (Test-Path -LiteralPath $WwwrootIndex)) { return $true }
+
+    $targetTime = (Get-Item -LiteralPath $WwwrootIndex).LastWriteTimeUtc
+    $watchPaths = @(
+        (Join-Path $FrontendDir "src"),
+        (Join-Path $FrontendDir "public"),
+        (Join-Path $FrontendDir "index.html"),
+        (Join-Path $FrontendDir "package.json"),
+        (Join-Path $FrontendDir "vite.config.ts")
+    )
+
+    foreach ($p in $watchPaths) {
+        if (-not (Test-Path -LiteralPath $p)) { continue }
+        $item = Get-Item -LiteralPath $p
+        if ($item.PSIsContainer) {
+            $newer = Get-ChildItem -LiteralPath $p -Recurse -File | Where-Object { $_.LastWriteTimeUtc -gt $targetTime } | Select-Object -First 1
+            if ($newer) { return $true }
+        }
+        elseif ($item.LastWriteTimeUtc -gt $targetTime) {
+            return $true
+        }
+    }
+
+    return $false
+}
+
+function Test-BackendBuildRequired {
+    if ($Rebuild) { return $true }
+    if (-not (Test-Path -LiteralPath $BackendDll)) { return $true }
+
+    $dllTime = (Get-Item -LiteralPath $BackendDll).LastWriteTimeUtc
+    $backendSrc = Join-Path $ScriptDir "backend\src"
+    foreach ($root in @($backendSrc, $SharedSrcDir)) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        $newer = Get-ChildItem -LiteralPath $root -Recurse -File -Include *.cs, *.csproj, *.json |
+            Where-Object { $_.FullName -notmatch '\\(bin|obj|wwwroot)\\' -and $_.LastWriteTimeUtc -gt $dllTime } |
+            Select-Object -First 1
+        if ($newer) { return $true }
+    }
+
+    return $false
+}
+
+Require-Command "dotnet"
+Require-Command "npm"
+
+Set-Location -LiteralPath $ScriptDir
+
+if (-not (Test-Path -LiteralPath (Join-Path $FrontendDir "node_modules"))) {
+    Write-Host "Frontend csomagok telepítése..."
+    Push-Location -LiteralPath $FrontendDir
+    try {
+        npm install
+        if ($LASTEXITCODE -ne 0) { throw "npm install sikertelen." }
+    }
+    finally { Pop-Location }
+}
+
+if (Test-FrontendBuildRequired) {
+    Write-Host "Frontend build fut..."
+    Push-Location -LiteralPath $FrontendDir
+    try {
+        npm run build
+        if ($LASTEXITCODE -ne 0) { throw "Frontend build sikertelen." }
+    }
+    finally { Pop-Location }
+}
+
+if (Test-BackendBuildRequired) {
+    Write-Host "Backend build fut..."
+    dotnet build $BackendSolution
+    if ($LASTEXITCODE -ne 0) { throw "Backend build sikertelen." }
+}
+
+$SelectedPort = $null
+$AlreadyRunning = $false
+
+for ($offset = 0; $offset -le $MaxPortScan; $offset++) {
+    $candidate = $DefaultPort + $offset
+    if (-not (Test-TcpPort $DefaultHost $candidate)) {
+        $SelectedPort = $candidate
+        break
+    }
+
+    if (Test-KlipperHealth $DefaultHost $candidate) {
+        $SelectedPort = $candidate
+        $AlreadyRunning = $true
+        break
+    }
+}
+
+if ($null -eq $SelectedPort) {
+    throw "Nem találtam szabad portot a $DefaultPort..$($DefaultPort + $MaxPortScan) tartományban."
+}
+
+$AppUrl = "http://$DefaultHost`:$SelectedPort"
+
+if ($AlreadyRunning) {
+    Write-Host "A Klipper Web már fut itt: $AppUrl"
+    if (-not $NoBrowserEffective) {
+        Start-Process $AppUrl
+    }
+    exit 0
+}
+
+$env:ASPNETCORE_URLS = $AppUrl
+if (-not $env:ASPNETCORE_ENVIRONMENT) {
+    $env:ASPNETCORE_ENVIRONMENT = "Development"
+}
+$env:WebUi__OpenBrowserOnStartup = if ($NoBrowserEffective) { "false" } else { "true" }
+
+Write-Host "Klipper Web URL: $AppUrl"
+Write-Host "Klipper Web indul..."
+
+dotnet run --no-build --no-launch-profile --project $BackendProject

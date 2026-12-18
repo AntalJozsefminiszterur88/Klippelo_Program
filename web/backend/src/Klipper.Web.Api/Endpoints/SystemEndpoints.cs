@@ -1,6 +1,8 @@
 using System.Net;
-using System.Net.Http.Json;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using Klipper.Core.Abstractions;
+using Klipper.Core.Models;
 using Klipper.Web.Api.Contracts;
 using Klipper.Web.Api.Services;
 
@@ -19,6 +21,26 @@ public static class SystemEndpoints
             .WithName("Health")
             .WithOpenApi();
 
+        group.MapGet("/system/info", GetSystemInfoAsync)
+            .WithName("SystemInfo")
+            .WithOpenApi();
+
+        group.MapGet("/system/update/check", CheckUpdateAsync)
+            .WithName("CheckUpdate")
+            .WithOpenApi();
+
+        group.MapPost("/system/update/apply", ApplyUpdateAsync)
+            .WithName("ApplyUpdate")
+            .WithOpenApi();
+
+        group.MapPost("/system/pick-folder", PickFolderAsync)
+            .WithName("PickFolder")
+            .WithOpenApi();
+
+        group.MapPost("/system/shutdown", ShutdownApp)
+            .WithName("ShutdownApp")
+            .WithOpenApi();
+
         group.MapPost("/system/vativision/share", ShareWithVatiVisionAsync)
             .WithName("ShareWithVatiVision")
             .WithOpenApi();
@@ -28,6 +50,110 @@ public static class SystemEndpoints
             .ExcludeFromDescription();
 
         return group;
+    }
+
+    private static async Task<IResult> GetSystemInfoAsync(
+        IAppSettingsStore settingsStore,
+        ObsClipSorterHostedService obsSorter,
+        AppUpdateService updateService,
+        CancellationToken cancellationToken)
+    {
+        var settings = await settingsStore.LoadAsync(cancellationToken);
+        var sorter = obsSorter.GetStatus();
+        var (installMode, _) = updateService.DetectInstallMode();
+        var platform = OperatingSystem.IsWindows()
+            ? "windows"
+            : OperatingSystem.IsLinux()
+                ? "linux"
+                : OperatingSystem.IsMacOS()
+                    ? "macos"
+                    : "other";
+
+        var keepRunning = string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Obs, StringComparison.Ordinal)
+            && settings.KeepRunningInBackgroundWhenObs
+            && obsSorter.IsActive;
+
+        return Results.Ok(new SystemInfoDto(
+            Platform: platform,
+            OsDescription: RuntimeInformation.OSDescription,
+            Version: updateService.GetCurrentVersion(),
+            InstallMode: installMode,
+            KeepRunningInBackground: keepRunning,
+            ObsSorter: new ObsSorterStatusDto(
+                IsEnabled: sorter.IsEnabled,
+                IsRunning: sorter.IsRunning,
+                WatchingPath: sorter.WatchingPath,
+                OutputRootPath: sorter.OutputRootPath,
+                LoadedGamesCount: sorter.LoadedGamesCount,
+                LastSortedClip: sorter.LastSortedClip,
+                LastSortedFolder: sorter.LastSortedFolder,
+                LastSortedAtUtc: sorter.LastSortedAtUtc,
+                LastError: sorter.LastError,
+                ActiveWindowSummary: sorter.ActiveWindowSummary)));
+    }
+
+    private static async Task<IResult> CheckUpdateAsync(
+        AppUpdateService updateService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await updateService.CheckForUpdateAsync(cancellationToken));
+        }
+        catch (Exception error)
+        {
+            return Results.Problem(title: "Frissítés ellenőrzési hiba", detail: error.Message, statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<IResult> ApplyUpdateAsync(
+        HttpRequest httpRequest,
+        AppUpdateService updateService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}";
+            return Results.Ok(await updateService.ApplyUpdateAsync(baseUrl, cancellationToken));
+        }
+        catch (WorkspaceBusyException error)
+        {
+            return Results.Problem(title: "Művelet folyamatban", detail: error.Message, statusCode: StatusCodes.Status409Conflict);
+        }
+        catch (InvalidOperationException error)
+        {
+            return Results.Problem(title: "Frissítési hiba", detail: error.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (Exception error)
+        {
+            return Results.Problem(title: "Frissítési hiba", detail: error.Message, statusCode: StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    private static async Task<IResult> PickFolderAsync(
+        PickFolderRequest? request,
+        FolderPickerService folderPicker,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var picked = await folderPicker.PickFolderAsync(request?.InitialPath, cancellationToken);
+            return Results.Ok(new PickFolderResponseDto(picked));
+        }
+        catch (InvalidOperationException error)
+        {
+            return Results.Problem(title: "Mappaválasztó hiba", detail: error.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static IResult ShutdownApp(IHostApplicationLifetime lifetime)
+    {
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(250);
+            lifetime.StopApplication();
+        });
+        return Results.Ok(new { ok = true });
     }
 
     private static async Task<IResult> ShareWithVatiVisionAsync(CancellationToken cancellationToken)

@@ -1,0 +1,116 @@
+name: Build and Release Klipper Pro
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive_name: KlipperPro-linux-x64.zip
+          - os: windows-latest
+            rid: win-x64
+            archive_name: KlipperPro-win-x64.zip
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          RAW_TAG="${{ github.event.inputs.version || github.ref_name }}"
+          CLEAN_VER="${RAW_TAG#v}"
+          echo "tag=$RAW_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build frontend
+        working-directory: web/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publish backend (${{ matrix.rid }})
+        run: >
+          dotnet publish web/backend/src/Klipper.Web.Api/Klipper.Web.Api.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=false
+          -p:Version=${{ steps.ver.outputs.version }}
+          -o dist/${{ matrix.rid }}
+
+      - name: Copy extras into package
+        shell: bash
+        run: |
+          cp icon.ico dist/${{ matrix.rid }}/icon.ico
+          cp .env.example dist/${{ matrix.rid }}/.env.example
+
+      - name: Package Windows zip
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/win-x64/* -DestinationPath ${{ matrix.archive_name }} -Force
+
+      - name: Package Linux zip
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: |
+          chmod +x dist/linux-x64/Klipper.Web.Api
+          (cd dist/linux-x64 && zip -r ../../${{ matrix.archive_name }} .)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive_name }}
+          path: ${{ matrix.archive_name }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Resolve tag
+        id: ver
+        shell: bash
+        run: |
+          RAW_TAG="${{ github.event.inputs.version || github.ref_name }}"
+          echo "tag=$RAW_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          files: artifacts/*.zip
+          generate_release_notes: true

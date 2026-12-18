@@ -1,5 +1,6 @@
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
+using Klipper.Infrastructure.Medal;
 using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Contracts;
 using static Klipper.Web.Api.Services.WorkspacePaths;
@@ -11,7 +12,9 @@ public sealed class WorkspaceQueryService(
     IClipBrowserService clipBrowserService,
     ClipCatalog catalog,
     SourceRootChangeMonitor changeMonitor,
-    ClipSubjectLearningStore? subjectLearning = null)
+    ClipSubjectLearningStore? subjectLearning = null,
+    ObsClipSorterHostedService? obsSorter = null,
+    MedalClipMetadataReader? medalMetadata = null)
 {
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
@@ -27,15 +30,34 @@ public sealed class WorkspaceQueryService(
         UpdateSettingsRequest request,
         CancellationToken cancellationToken = default)
     {
+        var mode = ClipSourceModes.Normalize(request.ClipSourceMode);
+        var obsOutputPath = request.ObsOutputPath?.Trim() ?? string.Empty;
+        var sourceRootPath = request.SourceRootPath.Trim();
+
+        if (string.Equals(mode, ClipSourceModes.Obs, StringComparison.Ordinal)
+            && string.IsNullOrWhiteSpace(sourceRootPath)
+            && !string.IsNullOrWhiteSpace(obsOutputPath))
+        {
+            sourceRootPath = obsOutputPath;
+        }
+
         var normalizedSettings = new AppSettings(
-            request.SourceRootPath.Trim(),
-            request.ExportRootPath.Trim(),
-            string.IsNullOrWhiteSpace(request.ServerUrl)
-                ? AppSettings.Empty.ServerUrl
-                : request.ServerUrl.Trim());
+            SourceRootPath: sourceRootPath,
+            ExportRootPath: request.ExportRootPath.Trim(),
+            ServerUrl: string.IsNullOrWhiteSpace(request.ServerUrl)
+                ? AppSettings.DefaultServerUrl
+                : request.ServerUrl.Trim(),
+            ClipSourceMode: mode,
+            ObsOutputPath: obsOutputPath,
+            KeepRunningInBackgroundWhenObs: request.KeepRunningInBackgroundWhenObs ?? true,
+            MedalClipsJsonPath: request.MedalClipsJsonPath?.Trim() ?? string.Empty);
 
         await settingsStore.SaveAsync(normalizedSettings, cancellationToken);
         await changeMonitor.ConfigureAsync(normalizedSettings.SourceRootPath, cancellationToken);
+        if (obsSorter is not null)
+        {
+            await obsSorter.ReloadSettingsAsync(normalizedSettings, cancellationToken);
+        }
 
         return await BuildWorkspaceStateAsync(normalizedSettings, folderRelativePath: null, page: 1, pageSize: 42, cancellationToken);
     }
@@ -47,23 +69,34 @@ public sealed class WorkspaceQueryService(
         int pageSize,
         CancellationToken cancellationToken)
     {
+        var mode = ClipSourceModes.Normalize(settings.ClipSourceMode);
+        var isMedal = string.Equals(mode, ClipSourceModes.Medal, StringComparison.Ordinal);
+        var rootLabel = isMedal ? "Medal root" : "OBS root";
+        var sourceLabel = isMedal ? "Medal" : "OBS";
+
         var settingsDto = new SettingsDto(
-            settings.SourceRootPath,
-            settings.ExportRootPath,
-            settings.ServerUrl);
+            SourceRootPath: settings.SourceRootPath,
+            ExportRootPath: settings.ExportRootPath,
+            ServerUrl: settings.ServerUrl,
+            ClipSourceMode: mode,
+            ObsOutputPath: settings.ObsOutputPath,
+            KeepRunningInBackgroundWhenObs: settings.KeepRunningInBackgroundWhenObs,
+            MedalClipsJsonPath: settings.MedalClipsJsonPath);
 
         if (string.IsNullOrWhiteSpace(settings.SourceRootPath))
         {
             return CreateEmptyState(
                 settingsDto,
-                "A fogaskerékkel állítsd be az OBS mappákat, és indulhat a klipnézés.");
+                rootLabel,
+                $"A fogaskerékkel állítsd be a(z) {sourceLabel} mappákat, és indulhat a klipnézés.");
         }
 
         if (!Directory.Exists(settings.SourceRootPath))
         {
             return CreateEmptyState(
                 settingsDto,
-                "Az OBS forrásmappa még nem érhető el.");
+                rootLabel,
+                $"A(z) {sourceLabel} forrásmappa még nem érhető el.");
         }
 
         var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
@@ -92,7 +125,7 @@ public sealed class WorkspaceQueryService(
         var currentFolderLabel = isAggregateView
             ? "Összes"
             : string.IsNullOrWhiteSpace(currentFolderRelativePath)
-                ? "OBS root"
+                ? rootLabel
                 : currentFolderRelativePath;
 
         var parentFolderRelativePath = isAggregateView
@@ -106,6 +139,9 @@ public sealed class WorkspaceQueryService(
         var suggestions = subjectLearning is null
             ? new Dictionary<string, int>()
             : await subjectLearning.GetSuggestionsAsync(settings, pageClips, cancellationToken);
+        var medalTitles = isMedal && medalMetadata is not null
+            ? await medalMetadata.ReadTitlesAsync(settings.MedalClipsJsonPath, cancellationToken)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         return new WorkspaceStateDto(
             Settings: settingsDto,
@@ -138,17 +174,20 @@ public sealed class WorkspaceQueryService(
                     annotations.TryGetValue(clip.RelativePath, out var annotation);
                     var assignedName = annotation?.CustomName;
                     var contentVersion = changeMonitor.GetContentVersion(clip);
+                    var defaultDisplayName = medalTitles.TryGetValue(clip.FileName, out var medalTitle)
+                        ? medalTitle
+                        : clip.DefaultDisplayName;
 
                     return new ClipItemDto(
                         RelativePath: clip.RelativePath,
                         FileName: clip.FileName,
-                        DefaultDisplayName: clip.DefaultDisplayName,
+                        DefaultDisplayName: defaultDisplayName,
                         DisplayName: string.IsNullOrWhiteSpace(assignedName)
-                            ? clip.DefaultDisplayName
+                            ? defaultDisplayName
                             : assignedName,
                         AssignedName: assignedName,
                         DirectoryRelativePath: string.IsNullOrWhiteSpace(clip.DirectoryRelativePath)
-                            ? "OBS root"
+                            ? rootLabel
                             : clip.DirectoryRelativePath,
                         SizeBytes: clip.SizeBytes,
                         ModifiedAtUtc: clip.ModifiedAtUtc,
@@ -162,13 +201,13 @@ public sealed class WorkspaceQueryService(
                 .ToList());
     }
 
-    private static WorkspaceStateDto CreateEmptyState(SettingsDto settings, string statusMessage)
+    private static WorkspaceStateDto CreateEmptyState(SettingsDto settings, string rootLabel, string statusMessage)
     {
         return new WorkspaceStateDto(
             Settings: settings,
             SourceRootAvailable: false,
             CurrentFolderRelativePath: string.Empty,
-            CurrentFolderLabel: "OBS root",
+            CurrentFolderLabel: rootLabel,
             ParentFolderRelativePath: null,
             CanNavigateUp: false,
             ReadyClipCount: 0,

@@ -1,25 +1,18 @@
+using Klipper.Core.Abstractions;
+using Klipper.Core.Models;
 using Klipper.Web.Api.Options;
 using Microsoft.Extensions.Options;
 
 namespace Klipper.Web.Api.Services;
 
 /// <summary>
-/// Leállítja a backendet, amikor az utolsó böngészőfül is bezárult.
+/// Leállítja a backendet, amikor az utolsó böngészőfül is bezárult,
+/// kivéve ha OBS módban a háttérben futó szortírozás engedélyezve van.
 /// </summary>
-/// <remarks>
-/// A Klipper Pro asztali használatra készült: a parancsikonról indul, és nincs
-/// értelme tovább futnia, mint ameddig nézik. Két türelmi idő védi a téves
-/// leállástól:
-/// <list type="bullet">
-/// <item>indulás után <see cref="WebUiOptions.StartupGraceSeconds"/> ideig
-/// megvárjuk, amíg a böngésző felcsatlakozik;</item>
-/// <item>a fül bezárása (vagy egy sima F5) után
-/// <see cref="WebUiOptions.IdleShutdownSeconds"/> ideig még várunk, mert az
-/// oldal újratöltése is rövid időre elejti a kapcsolatot.</item>
-/// </list>
-/// </remarks>
 public sealed class IdleShutdownHostedService(
     ClientPresenceTracker presence,
+    IAppSettingsStore settingsStore,
+    ObsClipSorterHostedService obsSorter,
     IOptions<WebUiOptions> options,
     IHostApplicationLifetime lifetime,
     IHostEnvironment environment,
@@ -68,6 +61,11 @@ public sealed class IdleShutdownHostedService(
                 continue;
             }
 
+            if (await ShouldStayAliveForObsAsync(stoppingToken))
+            {
+                continue;
+            }
+
             var nowUtc = DateTimeOffset.UtcNow;
 
             if (!presence.EverConnected)
@@ -94,6 +92,25 @@ public sealed class IdleShutdownHostedService(
             logger.LogInformation("Az utolsó fül is bezárult, leállok.");
             lifetime.StopApplication();
             return;
+        }
+    }
+
+    private async Task<bool> ShouldStayAliveForObsAsync(CancellationToken cancellationToken)
+    {
+        if (!obsSorter.IsActive)
+        {
+            return false;
+        }
+
+        try
+        {
+            var settings = await settingsStore.LoadAsync(cancellationToken);
+            return string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Obs, StringComparison.Ordinal)
+                && settings.KeepRunningInBackgroundWhenObs;
+        }
+        catch
+        {
+            return false;
         }
     }
 }

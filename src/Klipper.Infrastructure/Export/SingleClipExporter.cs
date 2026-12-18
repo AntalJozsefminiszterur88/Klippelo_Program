@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Klipper.Core.Models;
 using Klipper.Core.Utilities;
 using Klipper.Infrastructure.Media;
@@ -38,7 +39,9 @@ internal static class SingleClipExporter
     public static async Task RenderAsync(ClipRenderPlan plan, CancellationToken cancellationToken)
     {
         if (plan.ReuseExisting) return;
-        var creationTime = plan.Clip.Clip.ModifiedAtUtc.UtcDateTime.ToString(
+        var resolvedTimestamp = await TryReadEmbeddedCreationTimeUtcAsync(plan.Clip.Clip.FullPath, cancellationToken)
+            ?? plan.Clip.Clip.ModifiedAtUtc;
+        var creationTime = resolvedTimestamp.UtcDateTime.ToString(
             "yyyy-MM-ddTHH:mm:ssZ",
             CultureInfo.InvariantCulture);
 
@@ -64,6 +67,74 @@ internal static class SingleClipExporter
         }
         if (plan.KeepReceipt)
             PendingExportStore.Save(plan.TargetPath, plan.Clip.Clip, plan.Hash, plan.SanitizedName);
+    }
+
+    private static async Task<DateTimeOffset?> TryReadEmbeddedCreationTimeUtcAsync(
+        string sourcePath,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var json = await MediaProcessRunner.RunAsync(
+                "ffprobe",
+                ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", sourcePath],
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return null;
+            }
+
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("format", out var format)
+                && TryReadCreationTag(format, out var formatTimestamp))
+            {
+                return formatTimestamp;
+            }
+
+            if (doc.RootElement.TryGetProperty("streams", out var streams)
+                && streams.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var stream in streams.EnumerateArray())
+                {
+                    if (TryReadCreationTag(stream, out var streamTimestamp))
+                    {
+                        return streamTimestamp;
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // If ffprobe fails or has no creation_time tag, fall back to file timestamp.
+        }
+
+        return null;
+    }
+
+    private static bool TryReadCreationTag(JsonElement container, out DateTimeOffset timestamp)
+    {
+        timestamp = default;
+        if (!container.TryGetProperty("tags", out var tags) || tags.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (!tags.TryGetProperty("creation_time", out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        var raw = value.GetString();
+        return !string.IsNullOrWhiteSpace(raw)
+            && DateTimeOffset.TryParse(
+                raw,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out timestamp);
     }
 
     private static string GetUniquePath(string directoryPath, string fileName)

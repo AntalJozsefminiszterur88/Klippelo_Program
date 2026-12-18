@@ -1,6 +1,6 @@
 {
-  "incoming_dir": "/media/balazs/Felvételek/OBS klippek/Incoming",
-  "output_root": "/media/balazs/Felvételek/OBS klippek",
+  "incoming_dir": "~/Videos/OBS/Incoming",
+  "output_root": "~/Videos/OBS",
   "desktop_folder_name": "Desktop",
   "sound_file": "",
   "extensions": [
@@ -12,16 +12,15 @@
     ".m4v",
     ".avi"
   ],
-  "poll_interval_seconds": 0.2,
-  "quiet_seconds": 0.4,
+  "poll_interval_seconds": 0.5,
+  "quiet_seconds": 1.0,
   "recent_game_window_seconds": 8.0,
   "process_existing_on_start": false,
   "steam_library_hints": [
-    "/home/balazs/.local/share/Steam",
-    "/media/balazs/HDD(2TB)/SteamLibrary"
+    "~/.local/share/Steam"
   ],
   "local_game_roots": [
-    "/home/balazs/Games"
+    "~/Games"
   ],
   "ignored_name_patterns": [
     "^Proton\\b",

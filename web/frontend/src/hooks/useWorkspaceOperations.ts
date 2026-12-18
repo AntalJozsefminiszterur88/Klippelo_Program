@@ -12,6 +12,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: updateSettings,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
       onSettingsSaved()
     },
   })

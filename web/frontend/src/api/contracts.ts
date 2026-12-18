@@ -1,7 +1,13 @@
+export type ClipSourceMode = 'obs' | 'medal'
+
 export interface SettingsDto {
   sourceRootPath: string
   exportRootPath: string
   serverUrl: string
+  clipSourceMode: ClipSourceMode
+  obsOutputPath: string
+  keepRunningInBackgroundWhenObs: boolean
+  medalClipsJsonPath: string
 }
 
 export interface FolderItemDto {
@@ -53,6 +59,50 @@ export interface UpdateSettingsRequest {
   sourceRootPath: string
   exportRootPath: string
   serverUrl: string
+  clipSourceMode?: ClipSourceMode
+  obsOutputPath?: string
+  keepRunningInBackgroundWhenObs?: boolean
+  medalClipsJsonPath?: string
+}
+
+export interface ObsSorterStatusDto {
+  isEnabled: boolean
+  isRunning: boolean
+  watchingPath: string
+  outputRootPath: string
+  loadedGamesCount: number
+  lastSortedClip: string | null
+  lastSortedFolder: string | null
+  lastSortedAtUtc: string | null
+  lastError: string | null
+  activeWindowSummary: string | null
+}
+
+export interface SystemInfoDto {
+  platform: 'windows' | 'linux' | 'macos' | 'other'
+  osDescription: string
+  version: string
+  installMode: 'git' | 'release'
+  keepRunningInBackground: boolean
+  obsSorter: ObsSorterStatusDto
+}
+
+export interface UpdateCheckDto {
+  installMode: 'git' | 'release'
+  currentVersion: string
+  latestVersion: string
+  updateAvailable: boolean
+  canApply: boolean
+  summary: string
+  releaseUrl: string | null
+  assetName: string | null
+  warning: string | null
+}
+
+export interface UpdateApplyDto {
+  started: boolean
+  restarting: boolean
+  message: string
 }
 
 export interface SaveAnnotationRequest {

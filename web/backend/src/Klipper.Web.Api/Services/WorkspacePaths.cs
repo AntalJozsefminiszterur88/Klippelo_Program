@@ -77,14 +77,18 @@ internal static class WorkspacePaths
 
     public static void EnsureSourceRootConfigured(AppSettings settings)
     {
+        var label = string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Medal, StringComparison.Ordinal)
+            ? "Medal"
+            : "OBS";
+
         if (string.IsNullOrWhiteSpace(settings.SourceRootPath))
         {
-            throw new InvalidOperationException("Az OBS forrásmappa még nincs beállítva.");
+            throw new InvalidOperationException($"A(z) {label} forrásmappa még nincs beállítva.");
         }
 
         if (!Directory.Exists(settings.SourceRootPath))
         {
-            throw new DirectoryNotFoundException($"Nem található az OBS forrásmappa: {settings.SourceRootPath}");
+            throw new DirectoryNotFoundException($"Nem található a(z) {label} forrásmappa: {settings.SourceRootPath}");
         }
     }
 

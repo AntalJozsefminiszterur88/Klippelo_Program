@@ -1,5 +1,9 @@
 {
-  "sourceRootPath": "/media/balazs/Felvételek/OBS klippek",
-  "exportRootPath": "/media/balazs/Felvételek",
-  "serverUrl": "https://umkgl.duckdns.org"
+  "sourceRootPath": "~/Videos/OBS",
+  "exportRootPath": "~/Videos/KlipperExports",
+  "serverUrl": "https://umkgl.duckdns.org",
+  "clipSourceMode": "obs",
+  "obsOutputPath": "~/Videos/OBS/Incoming",
+  "keepRunningInBackgroundWhenObs": true,
+  "medalClipsJsonPath": ""
 }

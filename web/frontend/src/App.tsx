@@ -34,6 +34,10 @@ function App() {
     sourceRootPath: '',
     exportRootPath: '',
     serverUrl: '',
+    clipSourceMode: 'obs',
+    obsOutputPath: '',
+    keepRunningInBackgroundWhenObs: true,
+    medalClipsJsonPath: '',
   })
   const [exportUploaderTagId, setExportUploaderTagId] = useState<number | ''>('')
   const [trimMode, setTrimMode] = useState(false)
@@ -196,10 +200,6 @@ function App() {
           <div className="topbar-copy">
             <p className="eyebrow">Klipper Web</p>
             <h1>Videóközpontú klipválogató</h1>
-            <p className="hero-copy">
-              A lejátszás van középen, a render workflow mellette fut, a könyvtár pedig egyetlen
-              gyorsan pásztázható nézetben marad alatta.
-            </p>
           </div>
 
           <div className="topbar-actions">

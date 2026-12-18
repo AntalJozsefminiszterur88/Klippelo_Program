@@ -1,6 +1,6 @@
 obs = obslua
 
-local replay_dir = "/media/balazs/Felvételek/OBS klippek/Incoming"
+local replay_dir = ""
 local clip_seconds = 15
 local full_clip_seconds = 30
 local hotkey_id = obs.OBS_INVALID_HOTKEY_ID
@@ -54,16 +54,19 @@ local short_save_started_at = 0
 local max_queued_short_saves = 2
 local save_timeout_seconds = 10
 
--- A visszajelző hangot KÖZVETLENÜL a hangkártyára játsszuk, megkerülve az
--- EasyEffects sinket. Az OBS "Desktop Audio" forrása az easyeffects_sink.monitor-t
--- veszi fel, így a ding hallható marad, de soha nem kerül bele a klippbe.
--- (A replay buffer folyamatosan fut, ezért a mentés UTÁN megszólaló ding
---  egyébként a KÖVETKEZŐ klippbe hallatszana bele.)
-local sound_path = "/media/balazs/Felvételek/OBS klippek/Incoming/save_sound.oga"
-local sound_device = "alsa_output.pci-0000_00_1f.3.analog-stereo"
+-- Opcionális visszajelző hang lejátszása (pl. külön hangkártya sinkre).
+local sound_path = ""
+local sound_device = ""
 
 local function play_notification_sound()
-    os.execute("paplay --device=" .. shell_quote(sound_device) .. " " .. shell_quote(sound_path) .. " &")
+    if sound_path == nil or sound_path == "" or not file_exists(sound_path) then
+        return
+    end
+    if sound_device ~= nil and sound_device ~= "" then
+        os.execute("paplay --device=" .. shell_quote(sound_device) .. " " .. shell_quote(sound_path) .. " &")
+    else
+        os.execute("paplay " .. shell_quote(sound_path) .. " &")
+    end
 end
 
 -- A replay buffer SOHA nem pont annyit tárol, amennyi a RecRBTime: csak egész
@@ -218,7 +221,8 @@ function script_properties()
     obs.obs_properties_add_path(props, "replay_dir", "Replay folder", obs.OBS_PATH_DIRECTORY, nil, replay_dir)
     obs.obs_properties_add_int(props, "clip_seconds", "Clip seconds (rövid, PageDown)", 1, 120, 1)
     obs.obs_properties_add_int(props, "full_clip_seconds", "Clip seconds (teljes, PageUp)", 1, 120, 1)
-    obs.obs_properties_add_text(props, "sound_device", "Ding hangeszköz (NEM az OBS által felvett sink)", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_path(props, "sound_path", "Értesítő hangfájl (opcionális)", obs.OBS_PATH_FILE, "Audio (*.oga *.wav *.ogg);;All (*.*)", sound_path)
+    obs.obs_properties_add_text(props, "sound_device", "Ding hangeszköz (opcionális, NEM az OBS által felvett sink)", obs.OBS_TEXT_DEFAULT)
     return props
 end
 
@@ -226,6 +230,7 @@ function script_defaults(settings)
     obs.obs_data_set_default_string(settings, "replay_dir", replay_dir)
     obs.obs_data_set_default_int(settings, "clip_seconds", clip_seconds)
     obs.obs_data_set_default_int(settings, "full_clip_seconds", full_clip_seconds)
+    obs.obs_data_set_default_string(settings, "sound_path", sound_path)
     obs.obs_data_set_default_string(settings, "sound_device", sound_device)
 end
 
@@ -233,6 +238,7 @@ function script_update(settings)
     replay_dir = obs.obs_data_get_string(settings, "replay_dir")
     clip_seconds = obs.obs_data_get_int(settings, "clip_seconds")
     full_clip_seconds = obs.obs_data_get_int(settings, "full_clip_seconds")
+    sound_path = obs.obs_data_get_string(settings, "sound_path")
     sound_device = obs.obs_data_get_string(settings, "sound_device")
 end
 

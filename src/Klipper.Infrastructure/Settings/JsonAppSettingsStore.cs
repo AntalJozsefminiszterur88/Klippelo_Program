@@ -15,11 +15,11 @@ public sealed class JsonAppSettingsStore(AppDataPaths appDataPaths) : IAppSettin
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
         appDataPaths.EnsureCreated();
-        return await JsonFileStore.ReadAsync<AppSettings>(
-                appDataPaths.SettingsFilePath,
-                JsonOptions,
-                cancellationToken)
-            ?? AppSettings.Empty;
+        var loaded = await JsonFileStore.ReadAsync<AppSettings>(
+            appDataPaths.SettingsFilePath,
+            JsonOptions,
+            cancellationToken);
+        return (loaded ?? AppSettings.Empty).Normalized();
     }
 
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
@@ -27,7 +27,7 @@ public sealed class JsonAppSettingsStore(AppDataPaths appDataPaths) : IAppSettin
         appDataPaths.EnsureCreated();
         await JsonFileStore.WriteAsync(
             appDataPaths.SettingsFilePath,
-            settings,
+            settings.Normalized(),
             JsonOptions,
             cancellationToken);
     }

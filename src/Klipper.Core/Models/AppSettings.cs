@@ -1,12 +1,73 @@
+using System.Text.Json.Serialization;
+
 namespace Klipper.Core.Models;
 
-public sealed record AppSettings(
-    string SourceRootPath,
-    string ExportRootPath,
-    string ServerUrl)
+public static class ClipSourceModes
 {
-    public static AppSettings Empty { get; } = new(
-        SourceRootPath: string.Empty,
-        ExportRootPath: string.Empty,
-        ServerUrl: "https://umkgl.duckdns.org");
+    public const string Obs = "obs";
+    public const string Medal = "medal";
+
+    public static string Normalize(string? value)
+    {
+        return string.Equals(value?.Trim(), Medal, StringComparison.OrdinalIgnoreCase)
+            ? Medal
+            : Obs;
+    }
+}
+
+public sealed record AppSettings
+{
+    public const string DefaultServerUrl = "https://umkgl.duckdns.org";
+
+    public static AppSettings Empty { get; } = new();
+
+    [JsonConstructor]
+    public AppSettings()
+    {
+    }
+
+    public AppSettings(
+        string SourceRootPath,
+        string ExportRootPath,
+        string ServerUrl,
+        string? ClipSourceMode = null,
+        string? ObsOutputPath = null,
+        bool? KeepRunningInBackgroundWhenObs = null,
+        string? MedalClipsJsonPath = null)
+    {
+        this.SourceRootPath = SourceRootPath ?? string.Empty;
+        this.ExportRootPath = ExportRootPath ?? string.Empty;
+        this.ServerUrl = ServerUrl ?? string.Empty;
+        this.ClipSourceMode = ClipSourceModes.Normalize(ClipSourceMode);
+        this.ObsOutputPath = ObsOutputPath ?? string.Empty;
+        this.KeepRunningInBackgroundWhenObs = KeepRunningInBackgroundWhenObs ?? true;
+        this.MedalClipsJsonPath = MedalClipsJsonPath ?? string.Empty;
+    }
+
+    public string SourceRootPath { get; init; } = string.Empty;
+
+    public string ExportRootPath { get; init; } = string.Empty;
+
+    public string ServerUrl { get; init; } = DefaultServerUrl;
+
+    public string ClipSourceMode { get; init; } = ClipSourceModes.Obs;
+
+    public string ObsOutputPath { get; init; } = string.Empty;
+
+    public bool KeepRunningInBackgroundWhenObs { get; init; } = true;
+
+    public string MedalClipsJsonPath { get; init; } = string.Empty;
+
+    public AppSettings Normalized()
+    {
+        return this with
+        {
+            SourceRootPath = (SourceRootPath ?? string.Empty).Trim(),
+            ExportRootPath = (ExportRootPath ?? string.Empty).Trim(),
+            ServerUrl = (ServerUrl ?? string.Empty).Trim(),
+            ClipSourceMode = ClipSourceModes.Normalize(ClipSourceMode),
+            ObsOutputPath = (ObsOutputPath ?? string.Empty).Trim(),
+            MedalClipsJsonPath = (MedalClipsJsonPath ?? string.Empty).Trim(),
+        };
+    }
 }

@@ -10,16 +10,14 @@ STATE_PATH = Path.home() / ".local" / "state" / "obs-clip-sorter" / "pending.jso
 
 
 DEFAULT_CONFIG = {
-    "incoming_dir": "/media/balazs/Felvételek/OBS klippek/Incoming",
-    "output_root": "/media/balazs/Felvételek/OBS klippek",
+    "incoming_dir": str(Path.home() / "Videos" / "OBS" / "Incoming"),
+    "output_root": str(Path.home() / "Videos" / "OBS"),
     "desktop_folder_name": "Desktop",
     # Minden nem-jatek klipp ide megy (bongeszo, asztal, Discord, ...).
     "fallback_folder_name": "Discord",
     # Ha a lejatszo ablaka a felvett monitoron van, a klipp ide megy.
     "film_folder_name": "Film",
     "film_window_classes": ["vlc"],
-    # Az a monitor, amit az OBS rogzit. Az OBS logja irja ki:
-    # "xshm-input: Geometry 1920x1080 @ 0,0" -> DP-0, a bal oldali.
     "capture_monitor": {"x": 0, "y": 0, "width": 1920, "height": 1080},
     "extensions": [".mkv", ".mp4", ".mov", ".flv", ".ts", ".m4v", ".avi"],
     "poll_interval_seconds": 1.0,
@@ -37,11 +35,10 @@ DEFAULT_CONFIG = {
     # orokre ottragadni. 0 vagy negativ ertek kikapcsolja.
     "orphan_adopt_seconds": 60.0,
     "steam_library_hints": [
-        "/home/balazs/.local/share/Steam",
-        "/media/balazs/HDD(2TB)/SteamLibrary",
+        str(Path.home() / ".local" / "share" / "Steam"),
     ],
     "local_game_roots": [
-        "/home/balazs/Games",
+        str(Path.home() / "Games"),
     ],
     "ignored_name_patterns": [
         "^Proton\\b",

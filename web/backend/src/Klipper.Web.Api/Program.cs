@@ -1,4 +1,6 @@
 using Klipper.Infrastructure.Composition;
+using Klipper.Infrastructure.Medal;
+using Klipper.Infrastructure.ObsSorter;
 using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Endpoints;
 using Klipper.Web.Api.Options;
@@ -23,6 +25,16 @@ builder.Services.Configure<WebUiOptions>(
     builder.Configuration.GetSection(WebUiOptions.SectionName));
 
 builder.Services.AddKlipperInfrastructure();
+builder.Services.AddSingleton<IActiveWindowDetector, PlatformActiveWindowDetector>();
+builder.Services.AddSingleton<ObsClipSorterHostedService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ObsClipSorterHostedService>());
+builder.Services.AddSingleton<MedalClipMetadataReader>();
+builder.Services.AddHttpClient(AppUpdateService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(120);
+});
+builder.Services.AddSingleton<AppUpdateService>();
+builder.Services.AddSingleton<FolderPickerService>();
 builder.Services.AddSingleton<SourceRootChangeMonitor>();
 builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
 builder.Services.AddScoped<ClipCatalog>();

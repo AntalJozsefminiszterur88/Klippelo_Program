@@ -3,7 +3,11 @@ namespace Klipper.Web.Api.Contracts;
 public sealed record SettingsDto(
     string SourceRootPath,
     string ExportRootPath,
-    string ServerUrl);
+    string ServerUrl,
+    string ClipSourceMode = "obs",
+    string ObsOutputPath = "",
+    bool KeepRunningInBackgroundWhenObs = true,
+    string MedalClipsJsonPath = "");
 
 public sealed record FolderItemDto(
     string Name,
@@ -44,7 +48,11 @@ public sealed record WorkspaceStateDto(
 public sealed record UpdateSettingsRequest(
     string SourceRootPath,
     string ExportRootPath,
-    string ServerUrl);
+    string ServerUrl,
+    string? ClipSourceMode = null,
+    string? ObsOutputPath = null,
+    bool? KeepRunningInBackgroundWhenObs = null,
+    string? MedalClipsJsonPath = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,
@@ -113,3 +121,42 @@ public sealed record MergeResultDto(string RelativePath, double OutputDurationSe
 public sealed record MergeUndoDto(string Id, string Name, int SourceCount);
 public sealed record UndoMergeRequest(string Id);
 public sealed record MergeUndoResultDto(IReadOnlyList<string> RestoredRelativePaths);
+
+public sealed record ObsSorterStatusDto(
+    bool IsEnabled,
+    bool IsRunning,
+    string WatchingPath,
+    string OutputRootPath,
+    int LoadedGamesCount,
+    string? LastSortedClip,
+    string? LastSortedFolder,
+    DateTimeOffset? LastSortedAtUtc,
+    string? LastError,
+    string? ActiveWindowSummary);
+
+public sealed record SystemInfoDto(
+    string Platform,
+    string OsDescription,
+    string Version,
+    string InstallMode,
+    bool KeepRunningInBackground,
+    ObsSorterStatusDto ObsSorter);
+
+public sealed record UpdateCheckDto(
+    string InstallMode,
+    string CurrentVersion,
+    string LatestVersion,
+    bool UpdateAvailable,
+    bool CanApply,
+    string Summary,
+    string? ReleaseUrl,
+    string? AssetName,
+    string? Warning);
+
+public sealed record UpdateApplyDto(
+    bool Started,
+    bool Restarting,
+    string Message);
+
+public sealed record PickFolderRequest(string? InitialPath = null);
+public sealed record PickFolderResponseDto(string? Path);
