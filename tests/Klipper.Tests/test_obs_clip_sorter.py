@@ -1,6 +1,7 @@
 """Run: python3 -m unittest discover -s tests/Klipper.Tests -p test_obs_clip_sorter.py -v"""
 
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import shutil
@@ -83,6 +84,29 @@ class ClipRoutingTests(unittest.TestCase):
             self.assertEqual((root / "Film" / name).read_bytes(), payload)
             self.assertFalse((incoming / name).exists())
             self.assertIsNone(service.store.get(name))
+
+
+    def test_dispatch_preserves_distinct_steam_origins_in_shared_fallback_folder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            incoming = root / "Incoming"
+            incoming.mkdir()
+            self.config.update(incoming_dir=str(incoming), output_root=str(root), sound_file="")
+            service = sorter.ClipSorter(self.config, self.games)
+            origins = []
+
+            for index, app_id in enumerate((2397300, 2397300, 700330)):
+                name = f"clip{index}.mp4"
+                (incoming / name).write_bytes(b"video")
+                context = sorter.WindowContext("GameThread", f'WM_CLASS(STRING) = "steam_app_{app_id}"')
+                service.store.put(name, sorter.PendingClip(5, 0, context, False, True, 0))
+                service.dispatch(name, 10)
+                origin = root / "Discord" / f".{name}.klipper-origin.json"
+                origins.append(json.loads(origin.read_text()))
+
+            self.assertEqual(origins[0]["windowKey"], origins[1]["windowKey"])
+            self.assertNotEqual(origins[0]["windowKey"], origins[2]["windowKey"])
+            self.assertEqual(len({origin["clipId"] for origin in origins}), 3)
 
 
 class SequelRecognitionTests(unittest.TestCase):

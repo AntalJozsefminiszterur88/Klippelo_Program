@@ -1,5 +1,6 @@
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
+using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Contracts;
 using static Klipper.Web.Api.Services.WorkspacePaths;
 
@@ -14,7 +15,8 @@ public sealed class ClipEditingService(
     IClipThumbnailService thumbnailService,
     ClipCatalog catalog,
     SourceRootChangeMonitor changeMonitor,
-    MergeUndoHistory? mergeHistory = null)
+    MergeUndoHistory? mergeHistory = null,
+    ClipSubjectLearningStore? subjectLearning = null)
 {
     public async Task SaveAnnotationAsync(
         SaveAnnotationRequest request,
@@ -39,6 +41,11 @@ public sealed class ClipEditingService(
             request.SubjectTagId);
 
         await annotationStore.SaveAsync(settings.SourceRootPath, annotation, cancellationToken);
+        if (request.LearnSubject && subjectLearning is not null)
+        {
+            await subjectLearning.RecordCorrectionAsync(settings, clip, request.SubjectTagId);
+        }
+
         changeMonitor.MarkChanged("annotation-saved");
     }
 
@@ -72,7 +79,7 @@ public sealed class ClipEditingService(
                 NewFileName: clip.FileName);
         }
 
-        if (File.Exists(targetPath))
+        if (File.Exists(targetPath) || ClipSubjectLearningStore.HasOrigin(targetPath))
         {
             throw new InvalidOperationException($"Már létezik egy klip ezzel a névvel: {nextFileName}");
         }
@@ -95,6 +102,7 @@ public sealed class ClipEditingService(
             Path.GetRelativePath(settings.SourceRootPath, targetPath));
 
         await MoveAnnotationAsync(settings.SourceRootPath, clip.RelativePath, newRelativePath, cancellationToken);
+        subjectLearning?.MoveOrigin(clip.FullPath, targetPath);
         mergeHistory?.RenameOutput(clip.FullPath, targetPath, newRelativePath);
         changeMonitor.MarkChanged("clip-renamed");
 

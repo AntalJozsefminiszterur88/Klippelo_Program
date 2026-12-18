@@ -1,5 +1,6 @@
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
+using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Contracts;
 using static Klipper.Web.Api.Services.WorkspacePaths;
 
@@ -9,7 +10,8 @@ public sealed class WorkspaceQueryService(
     IAppSettingsStore settingsStore,
     IClipBrowserService clipBrowserService,
     ClipCatalog catalog,
-    SourceRootChangeMonitor changeMonitor)
+    SourceRootChangeMonitor changeMonitor,
+    ClipSubjectLearningStore? subjectLearning = null)
 {
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
@@ -100,6 +102,10 @@ public sealed class WorkspaceQueryService(
         var safePageSize = Math.Max(1, pageSize);
         var maxPage = Math.Max(1, (int)Math.Ceiling(orderedClips.Count / (double)safePageSize));
         var effectivePage = Math.Clamp(page, 1, maxPage);
+        var pageClips = orderedClips.Skip((effectivePage - 1) * safePageSize).Take(safePageSize).ToList();
+        var suggestions = subjectLearning is null
+            ? new Dictionary<string, int>()
+            : await subjectLearning.GetSuggestionsAsync(settings, pageClips, cancellationToken);
 
         return new WorkspaceStateDto(
             Settings: settingsDto,
@@ -126,9 +132,7 @@ public sealed class WorkspaceQueryService(
             TotalClipsInFolder: orderedClips.Count,
             Page: effectivePage,
             PageSize: safePageSize,
-            Clips: orderedClips
-                .Skip((effectivePage - 1) * safePageSize)
-                .Take(safePageSize)
+            Clips: pageClips
                 .Select(clip =>
                 {
                     annotations.TryGetValue(clip.RelativePath, out var annotation);
@@ -151,7 +155,9 @@ public sealed class WorkspaceQueryService(
                         StreamUrl: $"/api/media/clip?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={contentVersion}&preview=true",
                         ThumbnailUrl: $"/api/media/thumbnail?relativePath={Uri.EscapeDataString(clip.RelativePath)}&v={contentVersion}",
                         UploaderTagId: annotation?.UploaderTagId,
-                        SubjectTagId: annotation?.SubjectTagId);
+                        SubjectTagId: annotation?.SubjectTagId,
+                        SuggestedSubjectTagId: suggestions.TryGetValue(clip.RelativePath, out var suggestedSubject)
+                            ? suggestedSubject : null);
                 })
                 .ToList());
     }

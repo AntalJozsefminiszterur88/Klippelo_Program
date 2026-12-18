@@ -21,7 +21,8 @@ public sealed record ClipItemDto(
     string StreamUrl,
     string ThumbnailUrl,
     int? UploaderTagId,
-    int? SubjectTagId);
+    int? SubjectTagId,
+    int? SuggestedSubjectTagId = null);
 
 public sealed record WorkspaceStateDto(
     SettingsDto Settings,
@@ -49,7 +50,8 @@ public sealed record SaveAnnotationRequest(
     string RelativePath,
     string CustomName,
     int? UploaderTagId = null,
-    int? SubjectTagId = null);
+    int? SubjectTagId = null,
+    bool LearnSubject = false);
 
 public sealed record RenameClipRequest(
     string RelativePath,

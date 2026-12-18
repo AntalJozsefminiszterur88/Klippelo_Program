@@ -28,6 +28,7 @@ export interface ClipItemDto {
   thumbnailUrl: string
   uploaderTagId: number | null
   subjectTagId: number | null
+  suggestedSubjectTagId: number | null
 }
 
 export interface WorkspaceStateDto {
@@ -59,6 +60,7 @@ export interface SaveAnnotationRequest {
   customName: string
   uploaderTagId?: number | null
   subjectTagId?: number | null
+  learnSubject?: boolean
 }
 
 export interface RenameClipRequest {

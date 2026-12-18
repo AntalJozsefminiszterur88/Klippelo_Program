@@ -2,7 +2,12 @@ using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
 using Klipper.Infrastructure.Scanning;
 using Klipper.Infrastructure.Hashing;
+using Klipper.Infrastructure.Settings;
+using Klipper.Infrastructure.Utilities;
+using Klipper.Web.Api.Contracts;
 using Klipper.Web.Api.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json;
 
 namespace Klipper.Tests;
 
@@ -199,6 +204,65 @@ public sealed class ClipWorkspaceServiceTests
         }
     }
 
+    [Fact]
+    public async Task WorkspaceLearnsSubjectsFromThreeDistinctCorrectionsForTheSameGame()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(root, "clips");
+            var directory = Directory.CreateDirectory(Path.Combine(source, "Discord")).FullName;
+            var settingsStore = new FakeAppSettingsStore(new AppSettings(source, root, "https://example.test"));
+            using var monitor = new SourceRootChangeMonitor(settingsStore);
+            var appData = new AppDataPaths(Path.Combine(root, "settings"));
+            var annotations = new FakeClipAnnotationStore();
+
+            ClipWorkspaceService OpenWorkspace() => CreateWorkspaceService(settingsStore,
+                new FileSystemClipBrowserService(), annotations, new RecordingClipExportService(),
+                new FakeClipTrimService(), new FakeThumbnailService(), new PartialSha1HashService(),
+                new FakeServerHashService(), monitor, new FakeClipTrashService(),
+                new ClipSubjectLearningStore(appData, NullLogger<ClipSubjectLearningStore>.Instance));
+
+            async Task CreateClip(string name, char game)
+            {
+                await File.WriteAllTextAsync(Path.Combine(directory, name), "test video");
+                await File.WriteAllTextAsync(Path.Combine(directory, $".{name}.klipper-origin.json"),
+                    JsonSerializer.Serialize(new { windowKey = new string(game, 64), clipId = Guid.NewGuid() }));
+            }
+
+            foreach (var name in new[] { "first.mp4", "second.mp4", "third.mp4", "next.mp4" })
+            {
+                await CreateClip(name, 'a');
+            }
+            await CreateClip("unrelated.mp4", 'b');
+
+            var workspace = OpenWorkspace();
+            await workspace.SaveAnnotationAsync(new SaveAnnotationRequest(
+                "Discord/first.mp4", "First", SubjectTagId: 99, LearnSubject: true));
+            await workspace.SaveAnnotationAsync(new SaveAnnotationRequest(
+                "Discord/first.mp4", "Corrected first", SubjectTagId: 42, LearnSubject: true));
+            await workspace.SaveAnnotationAsync(new SaveAnnotationRequest(
+                "Discord/second.mp4", "Second", SubjectTagId: 42, LearnSubject: true));
+            await workspace.SaveAnnotationAsync(new SaveAnnotationRequest(
+                "Discord/third.mp4", "Third", SubjectTagId: 42));
+
+            var before = await workspace.GetWorkspaceStateAsync(ClipWorkspaceService.AllFoldersToken);
+            Assert.All(before.Clips, clip => Assert.Null(clip.SuggestedSubjectTagId));
+
+            await workspace.SaveAnnotationAsync(new SaveAnnotationRequest(
+                "Discord/third.mp4", "Third correction", SubjectTagId: 42, LearnSubject: true));
+
+            var after = await OpenWorkspace().GetWorkspaceStateAsync(ClipWorkspaceService.AllFoldersToken);
+            Assert.Equal(42, after.Clips.Single(clip => clip.FileName == "next.mp4").SuggestedSubjectTagId);
+            Assert.Null(after.Clips.Single(clip => clip.FileName == "unrelated.mp4").SuggestedSubjectTagId);
+            Assert.Equal(42, after.Clips.Single(clip => clip.FileName == "first.mp4").SubjectTagId);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private sealed class FakeClipTrashService : IClipTrashService
     {
         public bool FailMove { get; init; }
@@ -274,11 +338,13 @@ public sealed class ClipWorkspaceServiceTests
     private static ClipWorkspaceService CreateWorkspaceService(
         IAppSettingsStore settingsStore, IClipBrowserService browser, IClipAnnotationStore annotations,
         IClipExportService exporter, IClipTrimService trimmer, IClipThumbnailService thumbnails,
-        IHashService hashes, IServerHashService server, SourceRootChangeMonitor monitor, IClipTrashService trash)
+        IHashService hashes, IServerHashService server, SourceRootChangeMonitor monitor, IClipTrashService trash,
+        ClipSubjectLearningStore? subjectLearning = null)
     {
         var catalog = new ClipCatalog(settingsStore, browser, annotations);
-        return new ClipWorkspaceService(new WorkspaceQueryService(settingsStore, browser, catalog, monitor),
-            new ClipEditingService(settingsStore, annotations, trimmer, trash, hashes, thumbnails, catalog, monitor),
+        return new ClipWorkspaceService(new WorkspaceQueryService(settingsStore, browser, catalog, monitor, subjectLearning),
+            new ClipEditingService(settingsStore, annotations, trimmer, trash, hashes, thumbnails, catalog, monitor,
+                subjectLearning: subjectLearning),
             new ClipExportWorkflow(settingsStore, browser, exporter, catalog, monitor),
             new ClipMetadataSyncService(settingsStore, browser, annotations, hashes, server, catalog, monitor),
             catalog, thumbnails);

@@ -1,4 +1,5 @@
 using Klipper.Infrastructure.Composition;
+using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Endpoints;
 using Klipper.Web.Api.Options;
 using Klipper.Web.Api.Services;
@@ -27,6 +28,7 @@ builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();
 builder.Services.AddScoped<ClipCatalog>();
 builder.Services.AddScoped<WorkspaceQueryService>();
 builder.Services.AddScoped<ClipEditingService>();
+builder.Services.AddSingleton<ClipSubjectLearningStore>();
 builder.Services.AddSingleton<Klipper.Infrastructure.Media.ClipMergeMediaService>();
 builder.Services.AddSingleton<MergeUndoHistory>();
 builder.Services.AddScoped<ClipMergeWorkflow>();

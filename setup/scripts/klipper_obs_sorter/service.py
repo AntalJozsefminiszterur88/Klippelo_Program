@@ -13,6 +13,7 @@ from .games import GameIndex
 from .film import detect_film_on_capture_monitor
 from .pending import PendingClip, PendingStore
 from .routing import pick_folder, unique_destination
+from .subject_origin import window_key, write_origin
 
 
 class ClipSorter:
@@ -201,6 +202,14 @@ class ClipSorter:
             return
 
         self.store.drop(name)
+        if not known.film and not known.orphan:
+            context = known.context
+            key = window_key(context.process_name, context.window_class, context.is_desktop)
+            if key:
+                try:
+                    write_origin(destination, key)
+                except OSError as error:
+                    log(f"{destination.name}: a jatekazonosito mentese nem sikerult: {error}")
         self.play_sound()
         log(
             f"{name} -> {destination_dir.name} | "
