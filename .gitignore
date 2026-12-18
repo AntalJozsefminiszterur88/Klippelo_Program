@@ -38,3 +38,6 @@ Exported Videos/
 .env
 .env.*
 !.env.example
+
+# Debug/futási naplófájlok
+*.log

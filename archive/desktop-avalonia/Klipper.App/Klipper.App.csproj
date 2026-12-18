@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Klipper.Core\Klipper.Core.csproj" />
-    <ProjectReference Include="..\Klipper.Infrastructure\Klipper.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Klipper.Core\Klipper.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Klipper.Infrastructure\Klipper.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
