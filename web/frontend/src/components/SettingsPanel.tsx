@@ -8,6 +8,7 @@ import {
   deleteUploaderProfile,
   fetchSystemInfo,
   fetchUploaderProfiles,
+  installFfmpeg,
   pickFolder,
   selectActiveUploaderProfile,
   shutdownApp,
@@ -60,6 +61,10 @@ export function SettingsPanel({
   const [applyingUpdate, setApplyingUpdate] = useState(false)
   const [pickingField, setPickingField] = useState<string | null>(null)
   const [shuttingDown, setShuttingDown] = useState(false)
+  const [showApiSecret, setShowApiSecret] = useState(false)
+  const [installingFfmpeg, setInstallingFfmpeg] = useState(false)
+  const [ffmpegStatusMessage, setFfmpegStatusMessage] = useState<string | null>(null)
+  const [ffmpegError, setFfmpegError] = useState<string | null>(null)
 
   const [newProfileName, setNewProfileName] = useState('')
   const [profileBusy, setProfileBusy] = useState(false)
@@ -253,6 +258,23 @@ export function SettingsPanel({
     } catch (error) {
       setShuttingDown(false)
       setUpdateError(error instanceof Error ? error.message : 'Nem sikerült leállítani a programot.')
+    }
+  }
+
+  async function handleInstallFfmpeg() {
+    if (installingFfmpeg) return
+    setInstallingFfmpeg(true)
+    setFfmpegError(null)
+    setFfmpegStatusMessage('FFmpeg letöltése és beállítása folyamatban…')
+    try {
+      await installFfmpeg()
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
+      setFfmpegStatusMessage('FFmpeg sikeresen telepítve és használatra kész.')
+    } catch (error) {
+      setFfmpegStatusMessage(null)
+      setFfmpegError(error instanceof Error ? error.message : 'Nem sikerült telepíteni az FFmpeg-et.')
+    } finally {
+      setInstallingFfmpeg(false)
     }
   }
 
@@ -550,6 +572,60 @@ export function SettingsPanel({
                 placeholder="https://umkgl.duckdns.org"
               />
             </label>
+
+            <div className="field">
+              <span>Klipper API Secret</span>
+              <div className="field-input-row">
+                <input
+                  type={showApiSecret ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={settings.apiSecret ?? ''}
+                  onChange={(event) =>
+                    onChange({
+                      ...settings,
+                      apiSecret: event.target.value,
+                      clearApiSecret: false,
+                    })
+                  }
+                  placeholder={
+                    settings.clearApiSecret
+                      ? 'Mentéskor törlődik…'
+                      : settings.hasApiSecret
+                        ? `Beállítva (${settings.apiSecretPreview ?? '••••'}) — új megadásához írd be ide`
+                        : 'Illeszd be a szervertől kapott KLIPPER_API_SECRET kulcsot'
+                  }
+                />
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setShowApiSecret((current) => !current)}
+                >
+                  {showApiSecret ? 'Elrejt' : 'Mutat'}
+                </button>
+                {settings.hasApiSecret && !settings.clearApiSecret ? (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() =>
+                      onChange({
+                        ...settings,
+                        apiSecret: '',
+                        clearApiSecret: true,
+                      })
+                    }
+                  >
+                    Törlés
+                  </button>
+                ) : null}
+              </div>
+              <small className="field-hint">
+                {settings.clearApiSecret
+                  ? 'A tárolt API secret törlésre van jelölve (a „Mentés és vissza” gombra lép életbe).'
+                  : settings.hasApiSecret
+                    ? `Állapot: Beállítva (${settings.apiSecretPreview ?? 'rejtett'}). Mentéskor a helyi .env fájlba kerül.`
+                    : 'A feltöltéshez és duplikáció-ellenőrzéshez kötelező. Mentéskor a helyi .env fájlba kerül.'}
+              </small>
+            </div>
           </article>
 
           <aside className="settings-summary">
@@ -597,6 +673,30 @@ export function SettingsPanel({
               <div className="info-card">
                 <span>Aktuális mappa / Render lista</span>
                 <strong>{workspace?.currentFolderLabel ?? 'Root'} • {workspace?.readyClipLabel ?? '0 klip'}</strong>
+              </div>
+              <div className="info-card">
+                <span>FFmpeg (renderelés és bélyegképek)</span>
+                <span className={`status-pill ${systemInfo?.ffmpegAvailable ? 'is-online' : 'is-offline'}`}>
+                  {systemInfo === undefined
+                    ? 'Ellenőrzés…'
+                    : systemInfo.ffmpegAvailable
+                      ? 'Telepítve'
+                      : 'Hiányzik'}
+                </span>
+                {systemInfo && !systemInfo.ffmpegAvailable ? (
+                  <div className="settings-button-row">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => void handleInstallFfmpeg()}
+                      disabled={installingFfmpeg}
+                    >
+                      {installingFfmpeg ? 'FFmpeg telepítése…' : 'FFmpeg gyors telepítése'}
+                    </button>
+                  </div>
+                ) : null}
+                {ffmpegStatusMessage ? <small className="settings-feedback">{ffmpegStatusMessage}</small> : null}
+                {ffmpegError ? <small className="settings-feedback is-error">{ffmpegError}</small> : null}
               </div>
             </div>
 

@@ -2,6 +2,7 @@ import type {
   ExportOperationDto,
   ExportProgressDto,
   ExportRequest,
+  FfmpegStatusDto,
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
@@ -64,6 +65,16 @@ export function shareWithVatiVision(): Promise<VatiVisionShareResponse> {
 
 export function fetchSystemInfo(): Promise<SystemInfoDto> {
   return requestJson<SystemInfoDto>('/api/system/info')
+}
+
+export function fetchFfmpegStatus(): Promise<FfmpegStatusDto> {
+  return requestJson<FfmpegStatusDto>('/api/system/ffmpeg/status')
+}
+
+export function installFfmpeg(): Promise<FfmpegStatusDto> {
+  return requestJson<FfmpegStatusDto>('/api/system/ffmpeg/install', {
+    method: 'POST',
+  })
 }
 
 export function checkForUpdate(): Promise<UpdateCheckDto> {

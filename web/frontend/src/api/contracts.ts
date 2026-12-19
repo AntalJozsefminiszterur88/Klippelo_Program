@@ -11,6 +11,10 @@ export interface SettingsDto {
   medalSourceRootPath: string
   activeUploaderProfile: string
   uploaderProfiles: string[]
+  hasApiSecret?: boolean
+  apiSecretPreview?: string | null
+  apiSecret?: string
+  clearApiSecret?: boolean
 }
 
 export interface FolderItemDto {
@@ -69,6 +73,8 @@ export interface UpdateSettingsRequest {
   medalSourceRootPath?: string
   activeUploaderProfile?: string
   uploaderProfiles?: string[]
+  apiSecret?: string
+  clearApiSecret?: boolean
 }
 
 export interface UploaderProfileItemDto {
@@ -109,6 +115,14 @@ export interface SystemInfoDto {
   autostartEnabled: boolean
   autostartPath: string | null
   autostartError: string | null
+  ffmpegAvailable?: boolean
+}
+
+export interface FfmpegStatusDto {
+  isAvailable: boolean
+  ffmpegPath: string | null
+  ffprobePath: string | null
+  managedDirectory: string
 }
 
 export interface UpdateCheckDto {

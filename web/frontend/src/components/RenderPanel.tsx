@@ -1,5 +1,11 @@
 import type { ExportOperationDto, ExportProgressDto, WorkspaceStateDto } from '../api/contracts'
 
+interface FfmpegPromptState {
+  forceLocalExport: boolean
+  installing: boolean
+  error: string | null
+}
+
 interface RenderPanelProps {
   workspace?: WorkspaceStateDto
   progress?: ExportProgressDto
@@ -7,12 +13,28 @@ interface RenderPanelProps {
   isExporting: boolean
   isCancelling: boolean
   busy: boolean
+  ffmpegPrompt?: FfmpegPromptState | null
   onExport: (forceLocalExport: boolean) => void
   onCancel: () => void
   onRefresh: () => void
+  onInstallFfmpeg?: () => void
+  onDismissFfmpegPrompt?: () => void
 }
 
-export function RenderPanel({ workspace, progress, result, isExporting, isCancelling, busy, onExport, onCancel, onRefresh }: RenderPanelProps) {
+export function RenderPanel({
+  workspace,
+  progress,
+  result,
+  isExporting,
+  isCancelling,
+  busy,
+  ffmpegPrompt,
+  onExport,
+  onCancel,
+  onRefresh,
+  onInstallFfmpeg,
+  onDismissFfmpegPrompt,
+}: RenderPanelProps) {
   const running = isExporting || progress?.isRunning === true
   const stopping = isCancelling || progress?.phase === 'cancelling'
   const canForceExport = !!workspace?.settings.exportRootPath && (workspace?.readyClipCount ?? 0) > 0 && !busy && !running
@@ -38,10 +60,37 @@ export function RenderPanel({ workspace, progress, result, isExporting, isCancel
         {progress?.isRunning && progress.total > 0 ? <span className="progress-detail">{progress.completed}/{progress.total} kész</span> : null}
       </div>
       <div className="render-actions render-actions-vertical">
-        <button className="primary-button" onClick={() => running ? onCancel() : onExport(false)} disabled={running ? stopping || !progress?.isRunning : busy || !workspace?.canExportNamedClips}>{running ? (stopping ? 'Leállítás…' : 'Folyamat leállítása') : 'Renderelés indítása'}</button>
-        <button className="secondary-button" onClick={() => onExport(true)} disabled={!canForceExport}>Kényszerített export</button>
-        <button className="secondary-button" onClick={onRefresh} disabled={busy}>Könyvtár frissítése</button>
+        <button className="primary-button" onClick={() => running ? onCancel() : onExport(false)} disabled={running ? stopping || !progress?.isRunning : busy || !workspace?.canExportNamedClips || ffmpegPrompt?.installing === true}>{running ? (stopping ? 'Leállítás…' : 'Folyamat leállítása') : 'Renderelés indítása'}</button>
+        <button className="secondary-button" onClick={() => onExport(true)} disabled={!canForceExport || ffmpegPrompt?.installing === true}>Kényszerített export</button>
+        <button className="secondary-button" onClick={onRefresh} disabled={busy || ffmpegPrompt?.installing === true}>Könyvtár frissítése</button>
       </div>
+      {ffmpegPrompt ? (
+        <div className="render-ffmpeg-prompt" role="alert">
+          <strong>Hiányzik az FFmpeg a rendereléshez</strong>
+          <p>
+            A klippek vágásához és feltöltéséhez FFmpeg szükséges, ami jelenleg nincs telepítve ezen a gépen. Egy gombnyomással telepítheted (újraindítás nélkül), majd a renderelés azonnal elindul.
+          </p>
+          {ffmpegPrompt.error ? <p className="render-ffmpeg-error">{ffmpegPrompt.error}</p> : null}
+          <div className="render-ffmpeg-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={onInstallFfmpeg}
+              disabled={ffmpegPrompt.installing}
+            >
+              {ffmpegPrompt.installing ? 'FFmpeg telepítése folyamatban…' : 'FFmpeg gyors telepítése'}
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onDismissFfmpegPrompt}
+              disabled={ffmpegPrompt.installing}
+            >
+              Mégse
+            </button>
+          </div>
+        </div>
+      ) : null}
       {result ? (
         <div className="export-summary">
           <strong>{result.exportedCount} export, {result.uploadedCount} feltöltés, {result.alreadyUploadedCount} kihagyás, {result.failedCount} hiba</strong>

@@ -281,6 +281,48 @@ public sealed class ClipUploadServiceTests : IDisposable
         Assert.Equal(new[] { 120, 41 }, sentTags);
     }
 
+    [Fact]
+    public void KlipperApiAuth_SaveSecret_PersistsMasksAndPreservesOtherLines()
+    {
+        var appDataDir = Path.Combine(root, "appdata-secret");
+        var appData = new Klipper.Infrastructure.Utilities.AppDataPaths(appDataDir);
+        Directory.CreateDirectory(appDataDir);
+        var envPath = Path.Combine(appDataDir, ".env");
+        File.WriteAllText(envPath, "OTHER_VAR=hello-world\nKLIPPER_API_SECRET=old-secret\n");
+
+        var auth = new KlipperApiAuth(appData);
+        auth.SaveSecret("  dummy-secret-9999\r\n");
+
+        Assert.True(auth.HasSecret());
+        Assert.Equal("dumm••••9999", auth.GetMaskedPreview());
+        Assert.Equal("Bearer dummy-secret-9999", auth.CreateBearerHeader().ToString());
+
+        var lines = File.ReadAllLines(envPath);
+        Assert.Contains("OTHER_VAR=hello-world", lines);
+        Assert.Contains("KLIPPER_API_SECRET=dummy-secret-9999", lines);
+        Assert.DoesNotContain("KLIPPER_API_SECRET=old-secret", lines);
+
+        auth.SaveSecret(null);
+        var clearedLines = File.ReadAllLines(envPath);
+        Assert.Contains("OTHER_VAR=hello-world", clearedLines);
+        Assert.DoesNotContain(clearedLines, line => line.StartsWith("KLIPPER_API_SECRET=", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void KlipperApiAuth_SaveSecret_DeletesEmptyEnvFileWhenCleared()
+    {
+        var appDataDir = Path.Combine(root, "appdata-empty-secret");
+        var appData = new Klipper.Infrastructure.Utilities.AppDataPaths(appDataDir);
+        var auth = new KlipperApiAuth(appData);
+
+        auth.SaveSecret("dummy-secret-12345");
+        var envPath = Path.Combine(appDataDir, ".env");
+        Assert.True(File.Exists(envPath));
+
+        auth.SaveSecret("   ");
+        Assert.False(File.Exists(envPath));
+    }
+
     private static KlipperApiAuth TestAuth() => new("test-klipper-secret");
 
     private async Task<string> CreateFileAsync(string name, string contents)

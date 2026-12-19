@@ -58,13 +58,84 @@ public sealed class KlipperApiAuth
         return null;
     }
 
+    public bool HasSecret() => !string.IsNullOrWhiteSpace(ResolveSecret());
+
+    public string? GetMaskedPreview()
+    {
+        var secret = ResolveSecret();
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return null;
+        }
+
+        var trimmed = secret.Trim();
+        if (trimmed.Length <= 8)
+        {
+            return new string('•', trimmed.Length);
+        }
+
+        return $"{trimmed[..4]}••••{trimmed[^4..]}";
+    }
+
+    public void SaveSecret(string? secret)
+    {
+        var paths = appDataPaths ?? new AppDataPaths();
+        paths.EnsureCreated();
+        var envPath = Path.Combine(paths.RootDirectory, ".env");
+        var normalized = secret?
+            .Replace("\r", string.Empty, StringComparison.Ordinal)
+            .Replace("\n", string.Empty, StringComparison.Ordinal)
+            .Trim();
+
+        var preservedLines = new List<string>();
+        if (File.Exists(envPath))
+        {
+            foreach (var rawLine in File.ReadAllLines(envPath))
+            {
+                var line = rawLine.Trim();
+                if (line.StartsWith("export ", StringComparison.Ordinal))
+                {
+                    line = line[7..].TrimStart();
+                }
+
+                if (line.StartsWith($"{SecretEnvironmentVariable}=", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                preservedLines.Add(rawLine);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(normalized))
+        {
+            preservedLines.Add($"{SecretEnvironmentVariable}={normalized}");
+        }
+
+        if (preservedLines.All(string.IsNullOrWhiteSpace))
+        {
+            if (File.Exists(envPath))
+            {
+                File.Delete(envPath);
+            }
+
+            return;
+        }
+
+        File.WriteAllText(envPath, string.Join(Environment.NewLine, preservedLines) + Environment.NewLine);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(envPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
     public AuthenticationHeaderValue CreateBearerHeader()
     {
         var secret = ResolveSecret();
         if (string.IsNullOrWhiteSpace(secret))
         {
             throw new InvalidOperationException(
-                "Hiányzik a KLIPPER_API_SECRET kulcs. Állítsd be a Klippelő Program mappában lévő .env fájlban vagy környezeti változóként.");
+                "Hiányzik a KLIPPER_API_SECRET kulcs. Add meg a Beállításokban vagy a .env fájlban.");
         }
 
         return new AuthenticationHeaderValue("Bearer", secret);

@@ -8,7 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import type { ClipItemDto, MergeResultDto, SettingsDto } from './api/contracts'
 import { clipsPerPage, useWorkspaceQueries } from './hooks/useWorkspaceQueries'
-import { shareWithVatiVision } from './api/client'
+import { fetchFfmpegStatus, installFfmpeg, shareWithVatiVision } from './api/client'
 import { useWorkspaceOperations } from './hooks/useWorkspaceOperations'
 import { useClipContextMenu } from './hooks/useClipContextMenu'
 import { useClipActions } from './hooks/useClipActions'
@@ -46,6 +46,11 @@ function App() {
   const [trimMode, setTrimMode] = useState(false)
   const [vatiVisionBusy, setVatiVisionBusy] = useState(false)
   const [vatiVisionFeedback, setVatiVisionFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+  const [ffmpegPrompt, setFfmpegPrompt] = useState<{
+    forceLocalExport: boolean
+    installing: boolean
+    error: string | null
+  } | null>(null)
   const pendingScrollRestoreRef = useRef<number | null>(null)
   const onMergedRef = useRef<(result: MergeResultDto) => void>(() => {})
 
@@ -163,10 +168,46 @@ function App() {
 
   async function handleExport(forceLocalExport = false) {
     setExportResult(null)
+    setFfmpegPrompt(null)
+    try {
+      const ffmpegStatus = await fetchFfmpegStatus()
+      if (!ffmpegStatus.isAvailable) {
+        setFfmpegPrompt({
+          forceLocalExport,
+          installing: false,
+          error: null,
+        })
+        return
+      }
+    } catch {
+      // Ha az állapotellenőrzés sikertelen, a normál export próbálkozás kezelje a hibát.
+    }
+
     exportMutation.mutate({
       forceLocalExport,
       uploaderTagId: exportUploaderTagId || null,
     })
+  }
+
+  async function handleInstallFfmpegAndExport() {
+    if (!ffmpegPrompt || ffmpegPrompt.installing) return
+    const targetForceLocalExport = ffmpegPrompt.forceLocalExport
+    setFfmpegPrompt({ forceLocalExport: targetForceLocalExport, installing: true, error: null })
+    try {
+      await installFfmpeg()
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
+      setFfmpegPrompt(null)
+      exportMutation.mutate({
+        forceLocalExport: targetForceLocalExport,
+        uploaderTagId: exportUploaderTagId || null,
+      })
+    } catch (error) {
+      setFfmpegPrompt({
+        forceLocalExport: targetForceLocalExport,
+        installing: false,
+        error: error instanceof Error ? error.message : 'Nem sikerült telepíteni az FFmpeg-et.',
+      })
+    }
   }
 
   async function handleSync() {
@@ -296,9 +337,12 @@ function App() {
                 isExporting={exportMutation.isPending}
                 isCancelling={cancelExportMutation.isPending}
                 busy={busy}
+                ffmpegPrompt={ffmpegPrompt}
                 onExport={(forceLocalExport) => void handleExport(forceLocalExport)}
                 onCancel={() => cancelExportMutation.mutate()}
                 onRefresh={handleRefresh}
+                onInstallFfmpeg={() => void handleInstallFfmpegAndExport()}
+                onDismissFfmpegPrompt={() => setFfmpegPrompt(null)}
               />
             </section>
 

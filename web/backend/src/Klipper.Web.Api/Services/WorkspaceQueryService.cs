@@ -1,6 +1,7 @@
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
 using Klipper.Infrastructure.Medal;
+using Klipper.Infrastructure.Network;
 using Klipper.Infrastructure.Settings;
 using Klipper.Web.Api.Contracts;
 using static Klipper.Web.Api.Services.WorkspacePaths;
@@ -14,7 +15,8 @@ public sealed class WorkspaceQueryService(
     SourceRootChangeMonitor changeMonitor,
     ClipSubjectLearningStore? subjectLearning = null,
     ObsClipSorterHostedService? obsSorter = null,
-    MedalClipMetadataReader? medalMetadata = null)
+    MedalClipMetadataReader? medalMetadata = null,
+    KlipperApiAuth? apiAuth = null)
 {
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
@@ -57,6 +59,18 @@ public sealed class WorkspaceQueryService(
             ActiveUploaderProfile: request.ActiveUploaderProfile ?? existingSettings.ActiveUploaderProfile,
             UploaderProfiles: request.UploaderProfiles ?? existingSettings.UploaderProfiles).Normalized();
 
+        if (apiAuth is not null)
+        {
+            if (request.ClearApiSecret == true)
+            {
+                apiAuth.SaveSecret(null);
+            }
+            else if (!string.IsNullOrWhiteSpace(request.ApiSecret))
+            {
+                apiAuth.SaveSecret(request.ApiSecret);
+            }
+        }
+
         await settingsStore.SaveAsync(normalizedSettings, cancellationToken);
         await changeMonitor.ConfigureAsync(normalizedSettings.GetActiveSourceRootPath(), cancellationToken);
         if (obsSorter is not null)
@@ -89,7 +103,9 @@ public sealed class WorkspaceQueryService(
             MedalClipsJsonPath: settings.MedalClipsJsonPath,
             MedalSourceRootPath: settings.MedalSourceRootPath,
             ActiveUploaderProfile: settings.ActiveUploaderProfile,
-            UploaderProfiles: settings.UploaderProfiles);
+            UploaderProfiles: settings.UploaderProfiles,
+            HasApiSecret: apiAuth?.HasSecret() ?? false,
+            ApiSecretPreview: apiAuth?.GetMaskedPreview());
 
         var activeRoot = settings.GetActiveSourceRootPath();
 

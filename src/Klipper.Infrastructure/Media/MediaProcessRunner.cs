@@ -9,7 +9,8 @@ public static class MediaProcessRunner
     public static async Task<string> RunAsync(string fileName, IReadOnlyList<string> arguments,
         CancellationToken cancellationToken = default, int outputLimit = 128 * 1024)
     {
-        var startInfo = new ProcessStartInfo(fileName)
+        var resolvedFileName = MediaBinaryResolver.ResolveOrDefault(fileName);
+        var startInfo = new ProcessStartInfo(resolvedFileName)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,

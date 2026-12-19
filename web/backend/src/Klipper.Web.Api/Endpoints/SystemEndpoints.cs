@@ -33,6 +33,14 @@ public static class SystemEndpoints
             .WithName("ApplyUpdate")
             .WithOpenApi();
 
+        group.MapGet("/system/ffmpeg/status", GetFfmpegStatus)
+            .WithName("GetFfmpegStatus")
+            .WithOpenApi();
+
+        group.MapPost("/system/ffmpeg/install", InstallFfmpegAsync)
+            .WithName("InstallFfmpeg")
+            .WithOpenApi();
+
         group.MapPost("/system/pick-folder", PickFolderAsync)
             .WithName("PickFolder")
             .WithOpenApi();
@@ -57,6 +65,7 @@ public static class SystemEndpoints
         ObsClipSorterHostedService obsSorter,
         AppUpdateService updateService,
         AutostartService autostartService,
+        FfmpegInstallerService ffmpegInstaller,
         CancellationToken cancellationToken)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
@@ -94,7 +103,28 @@ public static class SystemEndpoints
                 ActiveWindowSummary: sorter.ActiveWindowSummary),
             AutostartEnabled: autostart.IsEnabled,
             AutostartPath: autostart.EntryPath,
-            AutostartError: autostart.LastError));
+            AutostartError: autostart.LastError,
+            FfmpegAvailable: ffmpegInstaller.GetStatus().IsAvailable));
+    }
+
+    private static IResult GetFfmpegStatus(FfmpegInstallerService ffmpegInstaller) =>
+        Results.Ok(ffmpegInstaller.GetStatus());
+
+    private static async Task<IResult> InstallFfmpegAsync(
+        FfmpegInstallerService ffmpegInstaller,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await ffmpegInstaller.InstallAsync(cancellationToken));
+        }
+        catch (Exception error)
+        {
+            return Results.Problem(
+                title: "FFmpeg telepítési hiba",
+                detail: error.Message,
+                statusCode: StatusCodes.Status502BadGateway);
+        }
     }
 
     private static async Task<IResult> CheckUpdateAsync(

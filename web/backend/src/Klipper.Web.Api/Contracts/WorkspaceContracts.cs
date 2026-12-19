@@ -10,7 +10,9 @@ public sealed record SettingsDto(
     string MedalClipsJsonPath = "",
     string MedalSourceRootPath = "",
     string ActiveUploaderProfile = "",
-    IReadOnlyList<string>? UploaderProfiles = null);
+    IReadOnlyList<string>? UploaderProfiles = null,
+    bool HasApiSecret = false,
+    string? ApiSecretPreview = null);
 
 public sealed record FolderItemDto(
     string Name,
@@ -58,7 +60,9 @@ public sealed record UpdateSettingsRequest(
     string? MedalClipsJsonPath = null,
     string? MedalSourceRootPath = null,
     string? ActiveUploaderProfile = null,
-    IReadOnlyList<string>? UploaderProfiles = null);
+    IReadOnlyList<string>? UploaderProfiles = null,
+    string? ApiSecret = null,
+    bool? ClearApiSecret = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,
@@ -149,7 +153,14 @@ public sealed record SystemInfoDto(
     ObsSorterStatusDto ObsSorter,
     bool AutostartEnabled = false,
     string? AutostartPath = null,
-    string? AutostartError = null);
+    string? AutostartError = null,
+    bool FfmpegAvailable = false);
+
+public sealed record FfmpegStatusDto(
+    bool IsAvailable,
+    string? FfmpegPath,
+    string? FfprobePath,
+    string ManagedDirectory);
 
 public sealed record UpdateCheckDto(
     string InstallMode,

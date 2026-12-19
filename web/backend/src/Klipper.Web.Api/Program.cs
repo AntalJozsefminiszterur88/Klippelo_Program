@@ -33,6 +33,10 @@ builder.Services.AddHttpClient(AppUpdateService.HttpClientName, client =>
 {
     client.Timeout = TimeSpan.FromSeconds(120);
 });
+builder.Services.AddHttpClient(FfmpegInstallerService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromMinutes(10);
+});
 builder.Services.AddHttpClient(ServerTagService.HttpClientName, client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
@@ -40,6 +44,7 @@ builder.Services.AddHttpClient(ServerTagService.HttpClientName, client =>
 builder.Services.AddSingleton<ServerTagService>();
 builder.Services.AddScoped<UploaderProfileService>();
 builder.Services.AddSingleton<AppUpdateService>();
+builder.Services.AddSingleton<FfmpegInstallerService>();
 builder.Services.AddSingleton<AutostartService>();
 builder.Services.AddSingleton<FolderPickerService>();
 builder.Services.AddSingleton<SourceRootChangeMonitor>();
