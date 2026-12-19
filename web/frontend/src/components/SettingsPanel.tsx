@@ -521,7 +521,7 @@ export function SettingsPanel({
             )}
 
             <label className="field">
-              <span>Export mappa</span>
+              <span>Export mappa (opcionális)</span>
               <div className="field-input-row">
                 <input
                   value={settings.exportRootPath}
@@ -537,6 +537,9 @@ export function SettingsPanel({
                   Tallózás
                 </button>
               </div>
+              <small className="field-hint">
+                Online feltöltéshez nem kötelező — üresen hagyva automatikus ideiglenes mappát használ. Csak helyi (kényszerített) exporthoz kell.
+              </small>
             </label>
 
             <label className="field">

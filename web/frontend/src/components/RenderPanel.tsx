@@ -24,7 +24,7 @@ export function RenderPanel({ workspace, progress, result, isExporting, isCancel
         <div className="info-card"><span>Aktuális mappa</span><strong>{workspace?.currentFolderLabel ?? 'OBS root'}</strong></div>
         <div className="info-card"><span>Klip a mappában</span><strong>{workspace?.clips.length ?? 0}</strong></div>
         <div className="info-card"><span>Render lista</span><strong>{workspace?.readyClipLabel ?? '0 klip készen áll renderelésre'}</strong></div>
-        <div className="info-card"><span>Export cél</span><strong>{workspace?.settings.exportRootPath || 'Nincs beállítva'}</strong></div>
+        <div className="info-card"><span>Export cél</span><strong>{workspace?.settings.exportRootPath || (workspace?.settings.serverUrl ? 'Automatikus (ideiglenes mappa)' : 'Nincs beállítva')}</strong></div>
       </div>
       <div className="render-status-box">
         <span className="mini-label">Folyamatállapot</span>

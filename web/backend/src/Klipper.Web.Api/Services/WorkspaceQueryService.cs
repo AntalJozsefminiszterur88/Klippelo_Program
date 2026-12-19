@@ -163,7 +163,8 @@ public sealed class WorkspaceQueryService(
                 && (!string.IsNullOrWhiteSpace(parentFolderRelativePath) || !string.IsNullOrWhiteSpace(currentFolderRelativePath)),
             ReadyClipCount: readyClipCount,
             ReadyClipLabel: $"{readyClipCount} klip készen áll renderelésre",
-            CanExportNamedClips: !string.IsNullOrWhiteSpace(settings.ExportRootPath)
+            CanExportNamedClips: (!string.IsNullOrWhiteSpace(settings.ExportRootPath)
+                || !string.IsNullOrWhiteSpace(settings.ServerUrl))
                 && readyClipCount > 0,
             StatusMessage: orderedClips.Count == 0
                 ? "Ebben a mappában nincs megjeleníthető klip."

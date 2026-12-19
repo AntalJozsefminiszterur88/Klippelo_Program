@@ -23,9 +23,10 @@ public sealed class ClipExportWorkflow(
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
 
-        if (string.IsNullOrWhiteSpace(settings.ExportRootPath))
+        var requiresExportRoot = forceLocalExport || string.IsNullOrWhiteSpace(settings.ServerUrl);
+        if (requiresExportRoot && string.IsNullOrWhiteSpace(settings.ExportRootPath))
         {
-            throw new InvalidOperationException("Az export mappa még nincs beállítva.");
+            throw new InvalidOperationException("Helyi exportáláshoz add meg az export mappát a Beállításokban.");
         }
 
 

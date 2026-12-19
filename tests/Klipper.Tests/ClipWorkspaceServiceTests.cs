@@ -101,6 +101,53 @@ public sealed class ClipWorkspaceServiceTests
         }
     }
 
+    [Fact]
+    public async Task ExportNamedClipsAsync_WithServerUrlAndEmptyExportRoot_AllowsUploadAndEnablesCanExport()
+    {
+        var sourceRoot = CreateTempDirectory();
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(sourceRoot, "latest.mp4"), "video");
+
+            var settingsStore = new FakeAppSettingsStore(new AppSettings(
+                SourceRootPath: sourceRoot,
+                ExportRootPath: string.Empty,
+                ServerUrl: "https://example.test"));
+            var annotationStore = new FakeClipAnnotationStore();
+            await annotationStore.SaveAsync(
+                sourceRoot,
+                new ClipAnnotation("latest.mp4", "latest-clip", DateTimeOffset.UtcNow));
+
+            var exportService = new RecordingClipExportService();
+            using var monitor = new SourceRootChangeMonitor(settingsStore);
+            var service = CreateWorkspaceService(
+                settingsStore,
+                new FileSystemClipBrowserService(),
+                annotationStore,
+                exportService,
+                new FakeClipTrimService(),
+                new FakeThumbnailService(),
+                new PartialSha1HashService(),
+                new FakeServerHashService(),
+                monitor,
+                new FakeClipTrashService());
+
+            var state = await service.GetWorkspaceStateAsync(null);
+            Assert.True(state.CanExportNamedClips);
+
+            var result = await service.ExportNamedClipsAsync(forceLocalExport: false);
+            Assert.Equal(1, result.ExportedCount);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.ExportNamedClipsAsync(forceLocalExport: true));
+        }
+        finally
+        {
+            Directory.Delete(sourceRoot, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
