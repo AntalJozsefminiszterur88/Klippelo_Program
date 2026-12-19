@@ -12,6 +12,7 @@ import type {
   UpdateApplyDto,
   UpdateCheckDto,
   UpdateSettingsRequest,
+  UploaderProfilesStateDto,
   WorkspaceStateDto,
   MergeClipsRequest,
   MergePreviewDto,
@@ -86,6 +87,32 @@ export function pickFolder(initialPath?: string): Promise<{ path: string | null 
 export function shutdownApp(): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>('/api/system/shutdown', {
     method: 'POST',
+  })
+}
+
+export function fetchUploaderProfiles(): Promise<UploaderProfilesStateDto> {
+  return requestJson<UploaderProfilesStateDto>('/api/workspace/profiles')
+}
+
+export function createUploaderProfile(name: string, setActive = true): Promise<UploaderProfilesStateDto> {
+  return requestJson<UploaderProfilesStateDto>('/api/workspace/profiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, setActive }),
+  })
+}
+
+export function selectActiveUploaderProfile(name: string): Promise<UploaderProfilesStateDto> {
+  return requestJson<UploaderProfilesStateDto>('/api/workspace/profiles/active', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function deleteUploaderProfile(name: string): Promise<UploaderProfilesStateDto> {
+  return requestJson<UploaderProfilesStateDto>(`/api/workspace/profiles?name=${encodeURIComponent(name)}`, {
+    method: 'DELETE',
   })
 }
 

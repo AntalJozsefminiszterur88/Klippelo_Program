@@ -34,7 +34,6 @@ public sealed class ClipUploadService(IHttpClientFactory clientFactory, IServerH
                 .Where(id => id.HasValue)
                 .Select(id => id!.Value)
                 .Distinct()
-                .Order()
                 .ToArray())).ToArray());
         var batchId = CreateStableBatchId(manifest);
         var endpoint = $"{serverUrl.TrimEnd('/')}/api/klipper/batches/{batchId}";

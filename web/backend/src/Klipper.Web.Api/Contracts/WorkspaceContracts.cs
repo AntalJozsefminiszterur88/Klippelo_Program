@@ -8,7 +8,9 @@ public sealed record SettingsDto(
     string ObsOutputPath = "",
     bool KeepRunningInBackgroundWhenObs = true,
     string MedalClipsJsonPath = "",
-    string MedalSourceRootPath = "");
+    string MedalSourceRootPath = "",
+    string ActiveUploaderProfile = "",
+    IReadOnlyList<string>? UploaderProfiles = null);
 
 public sealed record FolderItemDto(
     string Name,
@@ -54,7 +56,9 @@ public sealed record UpdateSettingsRequest(
     string? ObsOutputPath = null,
     bool? KeepRunningInBackgroundWhenObs = null,
     string? MedalClipsJsonPath = null,
-    string? MedalSourceRootPath = null);
+    string? MedalSourceRootPath = null,
+    string? ActiveUploaderProfile = null,
+    IReadOnlyList<string>? UploaderProfiles = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,
@@ -165,3 +169,19 @@ public sealed record UpdateApplyDto(
 
 public sealed record PickFolderRequest(string? InitialPath = null);
 public sealed record PickFolderResponseDto(string? Path);
+
+public sealed record UploaderProfileItemDto(
+    string Name,
+    int? ServerTagId,
+    bool IsOnServer,
+    bool IsCustom,
+    bool IsActive);
+
+public sealed record UploaderProfilesStateDto(
+    string ActiveProfile,
+    IReadOnlyList<UploaderProfileItemDto> Profiles,
+    bool ServerReachable,
+    string? Warning = null);
+
+public sealed record CreateUploaderProfileRequest(string Name, bool SetActive = true);
+public sealed record SelectUploaderProfileRequest(string Name);

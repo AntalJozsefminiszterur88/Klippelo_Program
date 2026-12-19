@@ -39,6 +39,8 @@ function App() {
     keepRunningInBackgroundWhenObs: true,
     medalClipsJsonPath: '',
     medalSourceRootPath: '',
+    activeUploaderProfile: '',
+    uploaderProfiles: [],
   })
   const [exportUploaderTagId, setExportUploaderTagId] = useState<number | ''>('')
   const [trimMode, setTrimMode] = useState(false)
@@ -267,6 +269,8 @@ function App() {
                 key={selectedClip?.streamUrl ?? 'empty'}
                 clip={selectedClip}
                 tags={tags}
+                activeUploaderProfile={workspace?.settings.activeUploaderProfile ?? ''}
+                customUploaderProfiles={workspace?.settings.uploaderProfiles ?? []}
                 busy={busy}
                 hasPreviousClip={hasPreviousClip}
                 hasNextClip={hasNextClip}

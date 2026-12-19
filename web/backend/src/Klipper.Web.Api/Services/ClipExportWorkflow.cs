@@ -10,7 +10,8 @@ public sealed class ClipExportWorkflow(
     IClipBrowserService clipBrowserService,
     IClipExportService clipExportService,
     ClipCatalog catalog,
-    SourceRootChangeMonitor changeMonitor)
+    SourceRootChangeMonitor changeMonitor,
+    ServerTagService? serverTags = null)
 {
     public async Task<ExportOperationDto> ExportNamedClipsAsync(
         bool forceLocalExport = false,
@@ -33,13 +34,26 @@ public sealed class ClipExportWorkflow(
         var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
         var annotations = await catalog.LoadExistingAnnotationsAsync(activeRoot, allClips, cancellationToken);
 
+        int? effectiveFallbackUploaderTagId = uploaderTagId;
+        if (!forceLocalExport
+            && !string.IsNullOrWhiteSpace(settings.ServerUrl)
+            && !string.IsNullOrWhiteSpace(settings.ActiveUploaderProfile)
+            && serverTags is not null)
+        {
+            var (profileTag, _) = await serverTags.EnsureTagAsync(
+                settings.ServerUrl,
+                settings.ActiveUploaderProfile,
+                cancellationToken);
+            effectiveFallbackUploaderTagId ??= profileTag?.Id;
+        }
+
         var namedClips = allClips
             .Where(clip => annotations.TryGetValue(clip.RelativePath, out var annotation)
                 && !string.IsNullOrWhiteSpace(annotation.CustomName))
             .Select(clip => new NamedClip(
                 clip,
                 annotations[clip.RelativePath].CustomName,
-                annotations[clip.RelativePath].UploaderTagId ?? uploaderTagId,
+                annotations[clip.RelativePath].UploaderTagId ?? effectiveFallbackUploaderTagId,
                 annotations[clip.RelativePath].SubjectTagId))
             .ToList();
 

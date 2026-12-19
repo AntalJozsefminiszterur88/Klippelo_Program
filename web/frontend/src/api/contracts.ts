@@ -9,6 +9,8 @@ export interface SettingsDto {
   keepRunningInBackgroundWhenObs: boolean
   medalClipsJsonPath: string
   medalSourceRootPath: string
+  activeUploaderProfile: string
+  uploaderProfiles: string[]
 }
 
 export interface FolderItemDto {
@@ -65,6 +67,23 @@ export interface UpdateSettingsRequest {
   keepRunningInBackgroundWhenObs?: boolean
   medalClipsJsonPath?: string
   medalSourceRootPath?: string
+  activeUploaderProfile?: string
+  uploaderProfiles?: string[]
+}
+
+export interface UploaderProfileItemDto {
+  name: string
+  serverTagId: number | null
+  isOnServer: boolean
+  isCustom: boolean
+  isActive: boolean
+}
+
+export interface UploaderProfilesStateDto {
+  activeProfile: string
+  profiles: UploaderProfileItemDto[]
+  serverReachable: boolean
+  warning: string | null
 }
 
 export interface ObsSorterStatusDto {

@@ -34,7 +34,9 @@ public sealed record AppSettings
         string? ObsOutputPath = null,
         bool? KeepRunningInBackgroundWhenObs = null,
         string? MedalClipsJsonPath = null,
-        string? MedalSourceRootPath = null)
+        string? MedalSourceRootPath = null,
+        string? ActiveUploaderProfile = null,
+        IReadOnlyList<string>? UploaderProfiles = null)
     {
         this.SourceRootPath = SourceRootPath ?? string.Empty;
         this.ExportRootPath = ExportRootPath ?? string.Empty;
@@ -44,6 +46,8 @@ public sealed record AppSettings
         this.KeepRunningInBackgroundWhenObs = KeepRunningInBackgroundWhenObs ?? true;
         this.MedalClipsJsonPath = MedalClipsJsonPath ?? string.Empty;
         this.MedalSourceRootPath = MedalSourceRootPath ?? string.Empty;
+        this.ActiveUploaderProfile = ActiveUploaderProfile ?? string.Empty;
+        this.UploaderProfiles = UploaderProfiles ?? [];
     }
 
     public string SourceRootPath { get; init; } = string.Empty;
@@ -62,6 +66,10 @@ public sealed record AppSettings
 
     public string MedalSourceRootPath { get; init; } = string.Empty;
 
+    public string ActiveUploaderProfile { get; init; } = string.Empty;
+
+    public IReadOnlyList<string> UploaderProfiles { get; init; } = [];
+
     public string GetActiveSourceRootPath()
     {
         if (string.Equals(ClipSourceModes.Normalize(ClipSourceMode), ClipSourceModes.Medal, StringComparison.Ordinal))
@@ -74,6 +82,27 @@ public sealed record AppSettings
 
     public AppSettings Normalized()
     {
+        var activeProfile = (ActiveUploaderProfile ?? string.Empty).Trim();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var normalizedProfiles = new List<string>();
+
+        if (UploaderProfiles is not null)
+        {
+            foreach (var profile in UploaderProfiles)
+            {
+                var trimmed = (profile ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(trimmed) && seen.Add(trimmed))
+                {
+                    normalizedProfiles.Add(trimmed);
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(activeProfile) && seen.Add(activeProfile))
+        {
+            normalizedProfiles.Add(activeProfile);
+        }
+
         return this with
         {
             SourceRootPath = (SourceRootPath ?? string.Empty).Trim(),
@@ -83,6 +112,8 @@ public sealed record AppSettings
             ObsOutputPath = (ObsOutputPath ?? string.Empty).Trim(),
             MedalClipsJsonPath = (MedalClipsJsonPath ?? string.Empty).Trim(),
             MedalSourceRootPath = (MedalSourceRootPath ?? string.Empty).Trim(),
+            ActiveUploaderProfile = activeProfile,
+            UploaderProfiles = normalizedProfiles,
         };
     }
 }

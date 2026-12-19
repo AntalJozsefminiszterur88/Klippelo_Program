@@ -30,6 +30,7 @@ public sealed class WorkspaceQueryService(
         UpdateSettingsRequest request,
         CancellationToken cancellationToken = default)
     {
+        var existingSettings = await settingsStore.LoadAsync(cancellationToken);
         var mode = ClipSourceModes.Normalize(request.ClipSourceMode);
         var obsOutputPath = request.ObsOutputPath?.Trim() ?? string.Empty;
         var sourceRootPath = request.SourceRootPath.Trim();
@@ -52,7 +53,9 @@ public sealed class WorkspaceQueryService(
             ObsOutputPath: obsOutputPath,
             KeepRunningInBackgroundWhenObs: request.KeepRunningInBackgroundWhenObs ?? true,
             MedalClipsJsonPath: request.MedalClipsJsonPath?.Trim() ?? string.Empty,
-            MedalSourceRootPath: medalSourceRootPath);
+            MedalSourceRootPath: medalSourceRootPath,
+            ActiveUploaderProfile: request.ActiveUploaderProfile ?? existingSettings.ActiveUploaderProfile,
+            UploaderProfiles: request.UploaderProfiles ?? existingSettings.UploaderProfiles).Normalized();
 
         await settingsStore.SaveAsync(normalizedSettings, cancellationToken);
         await changeMonitor.ConfigureAsync(normalizedSettings.GetActiveSourceRootPath(), cancellationToken);
@@ -84,7 +87,9 @@ public sealed class WorkspaceQueryService(
             ObsOutputPath: settings.ObsOutputPath,
             KeepRunningInBackgroundWhenObs: settings.KeepRunningInBackgroundWhenObs,
             MedalClipsJsonPath: settings.MedalClipsJsonPath,
-            MedalSourceRootPath: settings.MedalSourceRootPath);
+            MedalSourceRootPath: settings.MedalSourceRootPath,
+            ActiveUploaderProfile: settings.ActiveUploaderProfile,
+            UploaderProfiles: settings.UploaderProfiles);
 
         var activeRoot = settings.GetActiveSourceRootPath();
 

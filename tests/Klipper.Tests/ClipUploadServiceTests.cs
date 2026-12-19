@@ -246,6 +246,41 @@ public sealed class ClipUploadServiceTests : IDisposable
         Assert.Null(KlipperApiAuth.ReadSecretFromEnvFile(emptyEnv));
     }
 
+    [Fact]
+    public async Task PreservesUploaderTagAsFirstTagInManifest()
+    {
+        var clipPath = await CreateFileAsync("clip.mp4", "video-content");
+        int[]? sentTags = null;
+
+        var factory = new Factory(async (request, token) =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/commit", StringComparison.Ordinal))
+            {
+                return Json(HttpStatusCode.OK, "{\"receivedHashes\":[],\"committed\":true}");
+            }
+
+            if (request.Content is MultipartFormDataContent)
+            {
+                return Json(HttpStatusCode.OK, "{\"received\":true}");
+            }
+
+            using var manifest = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+            sentTags = manifest.RootElement
+                .GetProperty("clips")[0]
+                .GetProperty("tags")
+                .EnumerateArray()
+                .Select(x => x.GetInt32())
+                .ToArray();
+            return Json(HttpStatusCode.OK, "{\"receivedHashes\":[],\"committed\":false}");
+        });
+
+        await new ClipUploadService(factory, new FixedHashes(), TestAuth()).UploadAsync(
+            "https://example.test",
+            [new ClipUploadFile(clipPath, new string('c', 40), "Klip", UploaderTagId: 120, SubjectTagId: 41)]);
+
+        Assert.Equal(new[] { 120, 41 }, sentTags);
+    }
+
     private static KlipperApiAuth TestAuth() => new("test-klipper-secret");
 
     private async Task<string> CreateFileAsync(string name, string contents)

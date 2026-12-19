@@ -15,6 +15,22 @@ public static class WorkspaceEndpoints
             .WithName("UpdateSettings")
             .WithOpenApi();
 
+        group.MapGet("/workspace/profiles", GetProfilesAsync)
+            .WithName("GetUploaderProfiles")
+            .WithOpenApi();
+
+        group.MapPost("/workspace/profiles", CreateProfileAsync)
+            .WithName("CreateUploaderProfile")
+            .WithOpenApi();
+
+        group.MapPut("/workspace/profiles/active", SelectActiveProfileAsync)
+            .WithName("SelectActiveUploaderProfile")
+            .WithOpenApi();
+
+        group.MapDelete("/workspace/profiles", DeleteProfileAsync)
+            .WithName("DeleteUploaderProfile")
+            .WithOpenApi();
+
         group.MapPut("/workspace/annotations", SaveAnnotationAsync)
             .WithName("SaveAnnotation")
             .WithOpenApi();
@@ -298,6 +314,65 @@ public static class WorkspaceEndpoints
             return Results.Ok(await merge.UndoAsync(request.Id, lifetime.ApplicationStopping));
         }
         catch (Exception e) { return ToProblem(e); }
+    }
+
+    private static async Task<IResult> GetProfilesAsync(
+        UploaderProfileService profiles,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await profiles.GetProfilesAsync(cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> CreateProfileAsync(
+        CreateUploaderProfileRequest request,
+        UploaderProfileService profiles,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await profiles.CreateProfileAsync(request, cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> SelectActiveProfileAsync(
+        SelectUploaderProfileRequest request,
+        UploaderProfileService profiles,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await profiles.SelectActiveProfileAsync(request, cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> DeleteProfileAsync(
+        string name,
+        UploaderProfileService profiles,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await profiles.DeleteProfileAsync(name, cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
     }
 
     private static IResult ToProblem(Exception exception)

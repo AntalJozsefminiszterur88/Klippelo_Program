@@ -11,23 +11,46 @@ import { useVideoTrim } from '../hooks/useVideoTrim'
 import { formatBytes, formatDateTime } from '../lib/formatters'
 
 const uploaderNames = ['Balázs', 'Dávid', 'Bence', 'Máté', 'Gergő', 'Tamás', 'Péter', 'László', 'Zoltán', 'András', 'Gábor', 'Attila', 'József', 'János', 'Csaba', 'István', 'Sándor', 'Zsolt', 'Bálint', 'Márk', 'Kristóf', 'Norbert', 'Levente', 'Ádám', 'Roland', 'Richárd', 'Patrik', 'Krisztián', 'Milán', 'Kornél', 'Dániel']
-const defaultUploaderName = 'Balázs'
 
-function initialUploaderTag(clip: ClipItemDto | null, tags: TagDto[]): number | '' {
-  return clip?.uploaderTagId ?? tags.find((tag) => tag.name === defaultUploaderName)?.id ?? ''
+function isUploaderTagName(
+  tagName: string,
+  activeUploaderProfile: string,
+  customUploaderProfiles: string[],
+): boolean {
+  const normalized = tagName.trim().toLowerCase()
+  if (!normalized) return false
+  if (activeUploaderProfile && normalized === activeUploaderProfile.trim().toLowerCase()) return true
+  if (customUploaderProfiles.some((name) => name.trim().toLowerCase() === normalized)) return true
+  return uploaderNames.some((name) => name.toLowerCase() === normalized)
 }
 
-function initialSubjectTag(clip: ClipItemDto | null, tags: TagDto[]): number | '' {
+function initialUploaderTag(clip: ClipItemDto | null, tags: TagDto[], activeUploaderProfile: string): number | '' {
+  if (clip?.uploaderTagId) return clip.uploaderTagId
+  const targetName = activeUploaderProfile.trim().toLowerCase()
+  if (!targetName) return ''
+  return tags.find((tag) => tag.name.trim().toLowerCase() === targetName)?.id ?? ''
+}
+
+function initialSubjectTag(
+  clip: ClipItemDto | null,
+  tags: TagDto[],
+  activeUploaderProfile: string,
+  customUploaderProfiles: string[],
+): number | '' {
   if (clip?.subjectTagId) return clip.subjectTagId
-  const learnedSubject = tags.find((tag) => tag.id === clip?.suggestedSubjectTagId && !uploaderNames.includes(tag.name))
+  const learnedSubject = tags.find((tag) =>
+    tag.id === clip?.suggestedSubjectTagId && !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))
   if (learnedSubject) return learnedSubject.id
   const folder = clip?.directoryRelativePath.toLowerCase()
-  return tags.find((tag) => folder?.includes(tag.name.toLowerCase()) && !uploaderNames.includes(tag.name))?.id ?? ''
+  return tags.find((tag) =>
+    folder?.includes(tag.name.toLowerCase()) && !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))?.id ?? ''
 }
 
 interface ClipPlayerPanelProps {
   clip: ClipItemDto | null
   tags: TagDto[]
+  activeUploaderProfile: string
+  customUploaderProfiles: string[]
   busy: boolean
   hasPreviousClip: boolean
   hasNextClip: boolean
@@ -50,6 +73,8 @@ interface ClipPlayerPanelProps {
 export function ClipPlayerPanel({
   clip,
   tags,
+  activeUploaderProfile,
+  customUploaderProfiles,
   busy,
   hasPreviousClip,
   hasNextClip,
@@ -70,9 +95,10 @@ export function ClipPlayerPanel({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [pendingName, setPendingName] = useState(clip?.assignedName ?? '')
   const [lastAssignedName, setLastAssignedName] = useState(clip?.assignedName)
-  const [uploaderTagId, setUploaderTagId] = useState<number | ''>(() => initialUploaderTag(clip, tags))
+  const [editedUploaderTagId, setEditedUploaderTagId] = useState<number | ''>()
+  const uploaderTagId = editedUploaderTagId ?? initialUploaderTag(clip, tags, activeUploaderProfile)
   const [editedSubjectTagId, setEditedSubjectTagId] = useState<number | ''>()
-  const defaultSubjectTagId = initialSubjectTag(clip, tags)
+  const defaultSubjectTagId = initialSubjectTag(clip, tags, activeUploaderProfile, customUploaderProfiles)
   const subjectTagId = editedSubjectTagId ?? defaultSubjectTagId
   const trim = useVideoTrim(clip, videoRef, onTrim)
   const { trimMode, trimDuration, setTrimMode, setTrimPreviewing, handleStartTrim, handleVideoMetadataLoaded, handleVideoTimeUpdate } = trim
@@ -137,8 +163,8 @@ export function ClipPlayerPanel({
                 <div style={{ display: 'flex', gap: '16px', color: 'var(--text-soft)', fontSize: '0.9rem' }}><span>{formatDateTime(clip.modifiedAtUtc)}</span><span>{formatBytes(clip.sizeBytes)}</span><span>{clip.directoryRelativePath}</span></div>
               </div>
               <div className="controls-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '24px', alignItems: 'end' }}>
-                <label className="field clip-editor-field"><span>Feltöltő</span><select value={uploaderTagId} onChange={(event) => setUploaderTagId(Number(event.target.value) || '')}><option value="">Válassz feltöltőt...</option>{tags.filter((tag) => uploaderNames.includes(tag.name)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
-                <label className="field clip-editor-field"><span>Tárgy</span><select value={subjectTagId} onChange={(event) => setEditedSubjectTagId(Number(event.target.value) || '')}><option value="">Válassz tárgyat...</option>{tags.filter((tag) => !uploaderNames.includes(tag.name)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
+                <label className="field clip-editor-field"><span>Feltöltő</span><select value={uploaderTagId} onChange={(event) => setEditedUploaderTagId(Number(event.target.value) || '')}><option value="">Válassz feltöltőt...</option>{tags.filter((tag) => isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
+                <label className="field clip-editor-field"><span>Tárgy</span><select value={subjectTagId} onChange={(event) => setEditedSubjectTagId(Number(event.target.value) || '')}><option value="">Válassz tárgyat...</option>{tags.filter((tag) => !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles)).map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>
                 <label className="field clip-editor-field"><span>Végleges név</span><div className="clip-name-row"><input value={pendingName} onChange={(event) => setPendingName(event.target.value)} placeholder="clutch-1v3-inferno" /><button className="primary-button" onClick={() => void handleSaveName()} disabled={busy || !pendingName.trim() || isSavingName}>Mentés</button></div></label>
               </div>
               <div className="action-row" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
