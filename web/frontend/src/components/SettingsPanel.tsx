@@ -250,7 +250,7 @@ export function SettingsPanel({
                   checked={settings.keepRunningInBackgroundWhenObs}
                   onChange={(event) => update('keepRunningInBackgroundWhenObs', event.target.checked)}
                 />
-                <span>Fusson a háttérben OBS módban a böngésző bezárása után is (élő játékfelismeréshez)</span>
+                <span>Fusson a háttérben és induljon el automatikusan gépinduláskor (OBS módban)</span>
               </label>
             </>
           ) : (
@@ -344,6 +344,15 @@ export function SettingsPanel({
               ) : null}
               {systemInfo?.obsSorter.lastError ? (
                 <small className="settings-feedback is-error">{systemInfo.obsSorter.lastError}</small>
+              ) : null}
+            </div>
+            <div className="info-card">
+              <span>Automatikus indítás gépinduláskor</span>
+              <span className={`status-pill ${systemInfo?.autostartEnabled ? 'is-online' : 'is-offline'}`}>
+                {systemInfo?.autostartEnabled ? 'Aktív' : 'Kikapcsolva'}
+              </span>
+              {systemInfo?.autostartError ? (
+                <small className="settings-feedback is-error">{systemInfo.autostartError}</small>
               ) : null}
             </div>
             <div className="info-card">

@@ -85,6 +85,9 @@ export interface SystemInfoDto {
   installMode: 'git' | 'release'
   keepRunningInBackground: boolean
   obsSorter: ObsSorterStatusDto
+  autostartEnabled: boolean
+  autostartPath: string | null
+  autostartError: string | null
 }
 
 export interface UpdateCheckDto {

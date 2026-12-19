@@ -140,7 +140,10 @@ public sealed record SystemInfoDto(
     string Version,
     string InstallMode,
     bool KeepRunningInBackground,
-    ObsSorterStatusDto ObsSorter);
+    ObsSorterStatusDto ObsSorter,
+    bool AutostartEnabled = false,
+    string? AutostartPath = null,
+    string? AutostartError = null);
 
 public sealed record UpdateCheckDto(
     string InstallMode,

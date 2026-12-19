@@ -12,6 +12,7 @@ public sealed class ObsClipSorterHostedService : BackgroundService
     private readonly IAppSettingsStore settingsStore;
     private readonly IHostEnvironment environment;
     private readonly ILogger<ObsClipSorterHostedService> logger;
+    private readonly AutostartService? autostartService;
     private readonly ObsClipSorterEngine engine;
 
     public ObsClipSorterHostedService(
@@ -19,11 +20,13 @@ public sealed class ObsClipSorterHostedService : BackgroundService
         IActiveWindowDetector windowDetector,
         AppDataPaths appDataPaths,
         IHostEnvironment environment,
-        ILogger<ObsClipSorterHostedService> logger)
+        ILogger<ObsClipSorterHostedService> logger,
+        AutostartService? autostartService = null)
     {
         this.settingsStore = settingsStore;
         this.environment = environment;
         this.logger = logger;
+        this.autostartService = autostartService;
 
         var gameIndex = GameMatcherIndex.LoadDefault(appDataPaths);
         engine = new ObsClipSorterEngine(windowDetector, gameIndex, logger);
@@ -57,6 +60,8 @@ public sealed class ObsClipSorterHostedService : BackgroundService
         {
             engine.Tick(DateTimeOffset.UtcNow);
         }
+
+        autostartService?.Sync(settings);
 
         return Task.CompletedTask;
     }

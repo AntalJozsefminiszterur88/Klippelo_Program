@@ -34,6 +34,7 @@ builder.Services.AddHttpClient(AppUpdateService.HttpClientName, client =>
     client.Timeout = TimeSpan.FromSeconds(120);
 });
 builder.Services.AddSingleton<AppUpdateService>();
+builder.Services.AddSingleton<AutostartService>();
 builder.Services.AddSingleton<FolderPickerService>();
 builder.Services.AddSingleton<SourceRootChangeMonitor>();
 builder.Services.AddHostedService<SourceRootChangeMonitorHostedService>();

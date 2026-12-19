@@ -56,10 +56,12 @@ public static class SystemEndpoints
         IAppSettingsStore settingsStore,
         ObsClipSorterHostedService obsSorter,
         AppUpdateService updateService,
+        AutostartService autostartService,
         CancellationToken cancellationToken)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
         var sorter = obsSorter.GetStatus();
+        var autostart = autostartService.GetStatus();
         var (installMode, _) = updateService.DetectInstallMode();
         var platform = OperatingSystem.IsWindows()
             ? "windows"
@@ -89,7 +91,10 @@ public static class SystemEndpoints
                 LastSortedFolder: sorter.LastSortedFolder,
                 LastSortedAtUtc: sorter.LastSortedAtUtc,
                 LastError: sorter.LastError,
-                ActiveWindowSummary: sorter.ActiveWindowSummary)));
+                ActiveWindowSummary: sorter.ActiveWindowSummary),
+            AutostartEnabled: autostart.IsEnabled,
+            AutostartPath: autostart.EntryPath,
+            AutostartError: autostart.LastError));
     }
 
     private static async Task<IResult> CheckUpdateAsync(
