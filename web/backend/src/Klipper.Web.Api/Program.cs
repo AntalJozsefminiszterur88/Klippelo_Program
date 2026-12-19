@@ -7,7 +7,10 @@ using Klipper.Web.Api.Options;
 using Klipper.Web.Api.Services;
 using Microsoft.Extensions.Options;
 
-var builder = WebApplication.CreateBuilder(args);
+var appOptions = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot"))
+    ? new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory }
+    : new WebApplicationOptions { Args = args };
+var builder = WebApplication.CreateBuilder(appOptions);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddCors(options =>
