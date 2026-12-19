@@ -7,7 +7,8 @@ public sealed record SettingsDto(
     string ClipSourceMode = "obs",
     string ObsOutputPath = "",
     bool KeepRunningInBackgroundWhenObs = true,
-    string MedalClipsJsonPath = "");
+    string MedalClipsJsonPath = "",
+    string MedalSourceRootPath = "");
 
 public sealed record FolderItemDto(
     string Name,
@@ -52,7 +53,8 @@ public sealed record UpdateSettingsRequest(
     string? ClipSourceMode = null,
     string? ObsOutputPath = null,
     bool? KeepRunningInBackgroundWhenObs = null,
-    string? MedalClipsJsonPath = null);
+    string? MedalClipsJsonPath = null,
+    string? MedalSourceRootPath = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,

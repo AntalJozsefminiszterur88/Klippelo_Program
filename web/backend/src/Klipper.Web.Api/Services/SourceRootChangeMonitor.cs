@@ -30,7 +30,7 @@ public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : I
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
-        await ConfigureAsync(settings.SourceRootPath, cancellationToken);
+        await ConfigureAsync(settings.GetActiveSourceRootPath(), cancellationToken);
     }
 
     public Task ConfigureAsync(string? sourceRootPath, CancellationToken cancellationToken = default)

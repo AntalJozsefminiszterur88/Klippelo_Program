@@ -22,9 +22,10 @@ public sealed class ClipMetadataSyncService(
             return;
         }
 
-        var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
+        var activeRoot = settings.GetActiveSourceRootPath();
+        var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
         var remoteMetadata = await serverHashService.GetUploadedMetadataAsync(settings.ServerUrl, cancellationToken);
-        var annotations = await catalog.LoadExistingAnnotationsAsync(settings.SourceRootPath, allClips, cancellationToken);
+        var annotations = await catalog.LoadExistingAnnotationsAsync(activeRoot, allClips, cancellationToken);
 
         foreach (var clip in allClips)
         {
@@ -62,7 +63,7 @@ public sealed class ClipMetadataSyncService(
                     uploaderTagId,
                     subjectTagId);
 
-                await annotationStore.SaveAsync(settings.SourceRootPath, newAnnotation, cancellationToken);
+                await annotationStore.SaveAsync(activeRoot, newAnnotation, cancellationToken);
             }
         }
 

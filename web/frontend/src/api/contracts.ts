@@ -8,6 +8,7 @@ export interface SettingsDto {
   obsOutputPath: string
   keepRunningInBackgroundWhenObs: boolean
   medalClipsJsonPath: string
+  medalSourceRootPath: string
 }
 
 export interface FolderItemDto {
@@ -63,6 +64,7 @@ export interface UpdateSettingsRequest {
   obsOutputPath?: string
   keepRunningInBackgroundWhenObs?: boolean
   medalClipsJsonPath?: string
+  medalSourceRootPath?: string
 }
 
 export interface ObsSorterStatusDto {

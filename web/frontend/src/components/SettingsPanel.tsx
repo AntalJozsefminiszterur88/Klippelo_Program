@@ -71,7 +71,7 @@ export function SettingsPanel({
     onChange({ ...settings, clipSourceMode: nextMode })
   }
 
-  async function handlePickFolder(field: 'obsOutputPath' | 'sourceRootPath' | 'exportRootPath') {
+  async function handlePickFolder(field: 'obsOutputPath' | 'sourceRootPath' | 'medalSourceRootPath' | 'exportRootPath') {
     setPickingField(field)
     setUpdateError(null)
     try {
@@ -259,15 +259,15 @@ export function SettingsPanel({
                 <span>Medal klipek mappa</span>
                 <div className="field-input-row">
                   <input
-                    value={settings.sourceRootPath}
-                    onChange={(event) => update('sourceRootPath', event.target.value)}
+                    value={settings.medalSourceRootPath}
+                    onChange={(event) => update('medalSourceRootPath', event.target.value)}
                     placeholder={rootPlaceholder}
                   />
                   <button
                     type="button"
                     className="secondary-button"
                     disabled={pickingField !== null}
-                    onClick={() => void handlePickFolder('sourceRootPath')}
+                    onClick={() => void handlePickFolder('medalSourceRootPath')}
                   >
                     Tallózás
                   </button>
@@ -319,7 +319,7 @@ export function SettingsPanel({
 
         <aside className="settings-summary">
           <div className="settings-card-panel">
-            <h3>Rendszer és szortírozó</h3>
+            <h3>{mode === 'obs' ? 'Rendszer és szortírozó' : 'Rendszer'}</h3>
             <div className="info-card">
               <span>Felismert rendszer</span>
               <strong>
@@ -328,33 +328,37 @@ export function SettingsPanel({
                   : 'Betöltés…'}
               </strong>
             </div>
-            <div className="info-card">
-              <span>OBS szortírozó állapota</span>
-              <span className={`status-pill ${systemInfo?.obsSorter.isRunning ? 'is-online' : 'is-offline'}`}>
-                {systemInfo?.obsSorter.isRunning
-                  ? `Aktív (${systemInfo.obsSorter.loadedGamesCount} játék felismerő)`
-                  : systemInfo?.obsSorter.isEnabled
-                    ? 'Várakozik'
-                    : 'Kikapcsolva'}
-              </span>
-              {systemInfo?.obsSorter.lastSortedClip ? (
-                <small className="settings-feedback">
-                  Utolsó: {systemInfo.obsSorter.lastSortedClip} → {systemInfo.obsSorter.lastSortedFolder}
-                </small>
-              ) : null}
-              {systemInfo?.obsSorter.lastError ? (
-                <small className="settings-feedback is-error">{systemInfo.obsSorter.lastError}</small>
-              ) : null}
-            </div>
-            <div className="info-card">
-              <span>Automatikus indítás gépinduláskor</span>
-              <span className={`status-pill ${systemInfo?.autostartEnabled ? 'is-online' : 'is-offline'}`}>
-                {systemInfo?.autostartEnabled ? 'Aktív' : 'Kikapcsolva'}
-              </span>
-              {systemInfo?.autostartError ? (
-                <small className="settings-feedback is-error">{systemInfo.autostartError}</small>
-              ) : null}
-            </div>
+            {mode === 'obs' ? (
+              <>
+                <div className="info-card">
+                  <span>OBS szortírozó állapota</span>
+                  <span className={`status-pill ${systemInfo?.obsSorter.isRunning ? 'is-online' : 'is-offline'}`}>
+                    {systemInfo?.obsSorter.isRunning
+                      ? `Aktív (${systemInfo.obsSorter.loadedGamesCount} játék felismerő)`
+                      : systemInfo?.obsSorter.isEnabled
+                        ? 'Várakozik'
+                        : 'Kikapcsolva'}
+                  </span>
+                  {systemInfo?.obsSorter.lastSortedClip ? (
+                    <small className="settings-feedback">
+                      Utolsó: {systemInfo.obsSorter.lastSortedClip} → {systemInfo.obsSorter.lastSortedFolder}
+                    </small>
+                  ) : null}
+                  {systemInfo?.obsSorter.lastError ? (
+                    <small className="settings-feedback is-error">{systemInfo.obsSorter.lastError}</small>
+                  ) : null}
+                </div>
+                <div className="info-card">
+                  <span>Automatikus indítás gépinduláskor</span>
+                  <span className={`status-pill ${systemInfo?.autostartEnabled ? 'is-online' : 'is-offline'}`}>
+                    {systemInfo?.autostartEnabled ? 'Aktív' : 'Kikapcsolva'}
+                  </span>
+                  {systemInfo?.autostartError ? (
+                    <small className="settings-feedback is-error">{systemInfo.autostartError}</small>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
             <div className="info-card">
               <span>Aktuális mappa / Render lista</span>
               <strong>{workspace?.currentFolderLabel ?? 'Root'} • {workspace?.readyClipLabel ?? '0 klip'}</strong>
@@ -391,22 +395,24 @@ export function SettingsPanel({
             {updateError ? <p className="settings-feedback is-error">{updateError}</p> : null}
           </div>
 
-          <div className="settings-card-panel">
-            <h3>Háttérfolyamat</h3>
-            <p className="settings-feedback">
-              Ha OBS módban a háttérben fut a program, innen bármikor leállíthatod a szervert és a szortírozót.
-            </p>
-            <div className="settings-button-row">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => void handleShutdown()}
-                disabled={shuttingDown || applyingUpdate}
-              >
-                {shuttingDown ? 'Leállítás…' : 'Program leállítása'}
-              </button>
+          {mode === 'obs' ? (
+            <div className="settings-card-panel">
+              <h3>Háttérfolyamat</h3>
+              <p className="settings-feedback">
+                Ha OBS módban a háttérben fut a program, innen bármikor leállíthatod a szervert és a szortírozót.
+              </p>
+              <div className="settings-button-row">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void handleShutdown()}
+                  disabled={shuttingDown || applyingUpdate}
+                >
+                  {shuttingDown ? 'Leállítás…' : 'Program leállítása'}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : null}
         </aside>
       </div>
     </section>

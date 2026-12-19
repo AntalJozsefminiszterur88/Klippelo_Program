@@ -126,7 +126,7 @@ public sealed class ClipSubjectLearningStore(AppDataPaths paths, ILogger<ClipSub
 
     private string GetCorrectionsPath(AppSettings settings)
     {
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.SourceRootPath));
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.GetActiveSourceRootPath()));
         if (OperatingSystem.IsWindows())
         {
             root = root.ToUpperInvariant();

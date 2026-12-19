@@ -29,8 +29,9 @@ public sealed class ClipExportWorkflow(
 
 
 
-        var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
-        var annotations = await catalog.LoadExistingAnnotationsAsync(settings.SourceRootPath, allClips, cancellationToken);
+        var activeRoot = settings.GetActiveSourceRootPath();
+        var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
+        var annotations = await catalog.LoadExistingAnnotationsAsync(activeRoot, allClips, cancellationToken);
 
         var namedClips = allClips
             .Where(clip => annotations.TryGetValue(clip.RelativePath, out var annotation)
@@ -56,7 +57,7 @@ public sealed class ClipExportWorkflow(
         }
 
         var request = new ClipExportRequest(
-            SourceRootPath: settings.SourceRootPath,
+            SourceRootPath: activeRoot,
             ExportRootPath: settings.ExportRootPath,
             ServerUrl: settings.ServerUrl,
             Clips: namedClips,

@@ -33,7 +33,8 @@ public sealed record AppSettings
         string? ClipSourceMode = null,
         string? ObsOutputPath = null,
         bool? KeepRunningInBackgroundWhenObs = null,
-        string? MedalClipsJsonPath = null)
+        string? MedalClipsJsonPath = null,
+        string? MedalSourceRootPath = null)
     {
         this.SourceRootPath = SourceRootPath ?? string.Empty;
         this.ExportRootPath = ExportRootPath ?? string.Empty;
@@ -42,6 +43,7 @@ public sealed record AppSettings
         this.ObsOutputPath = ObsOutputPath ?? string.Empty;
         this.KeepRunningInBackgroundWhenObs = KeepRunningInBackgroundWhenObs ?? true;
         this.MedalClipsJsonPath = MedalClipsJsonPath ?? string.Empty;
+        this.MedalSourceRootPath = MedalSourceRootPath ?? string.Empty;
     }
 
     public string SourceRootPath { get; init; } = string.Empty;
@@ -58,6 +60,18 @@ public sealed record AppSettings
 
     public string MedalClipsJsonPath { get; init; } = string.Empty;
 
+    public string MedalSourceRootPath { get; init; } = string.Empty;
+
+    public string GetActiveSourceRootPath()
+    {
+        if (string.Equals(ClipSourceModes.Normalize(ClipSourceMode), ClipSourceModes.Medal, StringComparison.Ordinal))
+        {
+            return MedalSourceRootPath;
+        }
+
+        return string.IsNullOrWhiteSpace(SourceRootPath) ? ObsOutputPath : SourceRootPath;
+    }
+
     public AppSettings Normalized()
     {
         return this with
@@ -68,6 +82,7 @@ public sealed record AppSettings
             ClipSourceMode = ClipSourceModes.Normalize(ClipSourceMode),
             ObsOutputPath = (ObsOutputPath ?? string.Empty).Trim(),
             MedalClipsJsonPath = (MedalClipsJsonPath ?? string.Empty).Trim(),
+            MedalSourceRootPath = (MedalSourceRootPath ?? string.Empty).Trim(),
         };
     }
 }

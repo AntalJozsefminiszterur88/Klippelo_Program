@@ -22,7 +22,7 @@ public sealed class ClipCatalog(
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
 
-        return await clipBrowserService.GetClipAsync(settings.SourceRootPath, relativePath, cancellationToken);
+        return await clipBrowserService.GetClipAsync(settings.GetActiveSourceRootPath(), relativePath, cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<string, ClipAnnotation>> LoadExistingAnnotationsAsync(

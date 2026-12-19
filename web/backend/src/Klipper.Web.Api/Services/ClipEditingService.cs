@@ -40,7 +40,8 @@ public sealed class ClipEditingService(
             request.UploaderTagId,
             request.SubjectTagId);
 
-        await annotationStore.SaveAsync(settings.SourceRootPath, annotation, cancellationToken);
+        var activeRoot = settings.GetActiveSourceRootPath();
+        await annotationStore.SaveAsync(activeRoot, annotation, cancellationToken);
         if (request.LearnSubject && subjectLearning is not null)
         {
             await subjectLearning.RecordCorrectionAsync(settings, clip, request.SubjectTagId);
@@ -56,7 +57,8 @@ public sealed class ClipEditingService(
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
 
-        await annotationStore.DeleteAsync(settings.SourceRootPath, relativePath.Trim(), cancellationToken);
+        var activeRoot = settings.GetActiveSourceRootPath();
+        await annotationStore.DeleteAsync(activeRoot, relativePath.Trim(), cancellationToken);
         changeMonitor.MarkChanged("annotation-cleared");
     }
 
@@ -67,9 +69,10 @@ public sealed class ClipEditingService(
         var settings = await settingsStore.LoadAsync(cancellationToken);
         EnsureSourceRootConfigured(settings);
 
+        var activeRoot = settings.GetActiveSourceRootPath();
         var clip = await catalog.ResolveClipAsync(request.RelativePath, cancellationToken);
         var nextFileName = BuildRenamedFileName(request.NewFileName, clip.FileName);
-        var targetPath = Path.Combine(Path.GetDirectoryName(clip.FullPath) ?? settings.SourceRootPath, nextFileName);
+        var targetPath = Path.Combine(Path.GetDirectoryName(clip.FullPath) ?? activeRoot, nextFileName);
 
         if (IsSamePath(clip.FullPath, targetPath))
         {
@@ -87,7 +90,7 @@ public sealed class ClipEditingService(
         if (RequiresCaseOnlyRename(clip.FullPath, targetPath))
         {
             var tempPath = Path.Combine(
-                Path.GetDirectoryName(clip.FullPath) ?? settings.SourceRootPath,
+                Path.GetDirectoryName(clip.FullPath) ?? activeRoot,
                 $"{Guid.NewGuid():N}{clip.Extension}");
 
             File.Move(clip.FullPath, tempPath);
@@ -99,9 +102,9 @@ public sealed class ClipEditingService(
         }
 
         var newRelativePath = NormalizeDirectoryRelativePath(
-            Path.GetRelativePath(settings.SourceRootPath, targetPath));
+            Path.GetRelativePath(activeRoot, targetPath));
 
-        await MoveAnnotationAsync(settings.SourceRootPath, clip.RelativePath, newRelativePath, cancellationToken);
+        await MoveAnnotationAsync(activeRoot, clip.RelativePath, newRelativePath, cancellationToken);
         subjectLearning?.MoveOrigin(clip.FullPath, targetPath);
         mergeHistory?.RenameOutput(clip.FullPath, targetPath, newRelativePath);
         changeMonitor.MarkChanged("clip-renamed");

@@ -38,6 +38,7 @@ function App() {
     obsOutputPath: '',
     keepRunningInBackgroundWhenObs: true,
     medalClipsJsonPath: '',
+    medalSourceRootPath: '',
   })
   const [exportUploaderTagId, setExportUploaderTagId] = useState<number | ''>('')
   const [trimMode, setTrimMode] = useState(false)

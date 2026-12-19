@@ -86,7 +86,7 @@ public sealed class ClipMergeWorkflow(
         var plan = await PlanAsync(request, ct);
         var settings = await settingsStore.LoadAsync(ct);
         var root = plan.Parts[0].Input.Clip.RootPath;
-        if (!WorkspacePaths.IsSamePath(root, settings.SourceRootPath))
+        if (!WorkspacePaths.IsSamePath(root, settings.GetActiveSourceRootPath()))
             throw new InvalidOperationException("A forrásmappa időközben megváltozott.");
         var directory = Path.GetDirectoryName(plan.Parts[0].Input.Clip.FullPath)!;
         var id = Guid.NewGuid().ToString("N");

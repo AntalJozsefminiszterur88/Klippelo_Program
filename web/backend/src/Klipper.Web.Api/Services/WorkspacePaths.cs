@@ -80,15 +80,16 @@ internal static class WorkspacePaths
         var label = string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Medal, StringComparison.Ordinal)
             ? "Medal"
             : "OBS";
+        var activeRoot = settings.GetActiveSourceRootPath();
 
-        if (string.IsNullOrWhiteSpace(settings.SourceRootPath))
+        if (string.IsNullOrWhiteSpace(activeRoot))
         {
             throw new InvalidOperationException($"A(z) {label} forrásmappa még nincs beállítva.");
         }
 
-        if (!Directory.Exists(settings.SourceRootPath))
+        if (!Directory.Exists(activeRoot))
         {
-            throw new DirectoryNotFoundException($"Nem található a(z) {label} forrásmappa: {settings.SourceRootPath}");
+            throw new DirectoryNotFoundException($"Nem található a(z) {label} forrásmappa: {activeRoot}");
         }
     }
 

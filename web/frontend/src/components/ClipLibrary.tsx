@@ -66,7 +66,7 @@ export function ClipLibrary({
       </div>
 
       <div className="folder-strip">
-        <button className={`folder-chip ${!currentFolder ? 'active' : ''}`} onMouseDown={preventFocusScroll} onClick={() => onFolderOpen(null)}>OBS root</button>
+        <button className={`folder-chip ${!currentFolder ? 'active' : ''}`} onMouseDown={preventFocusScroll} onClick={() => onFolderOpen(null)}>{workspace?.settings.clipSourceMode === 'medal' ? 'Medal root' : 'OBS root'}</button>
         <button className={`folder-chip ${currentFolder === allFoldersToken ? 'active' : ''}`} onMouseDown={preventFocusScroll} onClick={() => onFolderOpen(allFoldersToken)}>Összes</button>
         {workspace?.folders.map((folder) => (
           <button key={folder.relativePath} className={`folder-chip ${currentFolder === folder.relativePath ? 'active' : ''}`} onMouseDown={preventFocusScroll} onClick={() => onFolderOpen(folder.relativePath)}>{folder.name}</button>

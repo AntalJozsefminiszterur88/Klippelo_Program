@@ -33,6 +33,7 @@ public sealed class WorkspaceQueryService(
         var mode = ClipSourceModes.Normalize(request.ClipSourceMode);
         var obsOutputPath = request.ObsOutputPath?.Trim() ?? string.Empty;
         var sourceRootPath = request.SourceRootPath.Trim();
+        var medalSourceRootPath = request.MedalSourceRootPath?.Trim() ?? string.Empty;
 
         if (string.Equals(mode, ClipSourceModes.Obs, StringComparison.Ordinal)
             && string.IsNullOrWhiteSpace(sourceRootPath)
@@ -50,10 +51,11 @@ public sealed class WorkspaceQueryService(
             ClipSourceMode: mode,
             ObsOutputPath: obsOutputPath,
             KeepRunningInBackgroundWhenObs: request.KeepRunningInBackgroundWhenObs ?? true,
-            MedalClipsJsonPath: request.MedalClipsJsonPath?.Trim() ?? string.Empty);
+            MedalClipsJsonPath: request.MedalClipsJsonPath?.Trim() ?? string.Empty,
+            MedalSourceRootPath: medalSourceRootPath);
 
         await settingsStore.SaveAsync(normalizedSettings, cancellationToken);
-        await changeMonitor.ConfigureAsync(normalizedSettings.SourceRootPath, cancellationToken);
+        await changeMonitor.ConfigureAsync(normalizedSettings.GetActiveSourceRootPath(), cancellationToken);
         if (obsSorter is not null)
         {
             await obsSorter.ReloadSettingsAsync(normalizedSettings, cancellationToken);
@@ -81,9 +83,12 @@ public sealed class WorkspaceQueryService(
             ClipSourceMode: mode,
             ObsOutputPath: settings.ObsOutputPath,
             KeepRunningInBackgroundWhenObs: settings.KeepRunningInBackgroundWhenObs,
-            MedalClipsJsonPath: settings.MedalClipsJsonPath);
+            MedalClipsJsonPath: settings.MedalClipsJsonPath,
+            MedalSourceRootPath: settings.MedalSourceRootPath);
 
-        if (string.IsNullOrWhiteSpace(settings.SourceRootPath))
+        var activeRoot = settings.GetActiveSourceRootPath();
+
+        if (string.IsNullOrWhiteSpace(activeRoot))
         {
             return CreateEmptyState(
                 settingsDto,
@@ -91,7 +96,7 @@ public sealed class WorkspaceQueryService(
                 $"A fogaskerékkel állítsd be a(z) {sourceLabel} mappákat, és indulhat a klipnézés.");
         }
 
-        if (!Directory.Exists(settings.SourceRootPath))
+        if (!Directory.Exists(activeRoot))
         {
             return CreateEmptyState(
                 settingsDto,
@@ -99,18 +104,18 @@ public sealed class WorkspaceQueryService(
                 $"A(z) {sourceLabel} forrásmappa még nem érhető el.");
         }
 
-        var allClips = await clipBrowserService.GetAllClipsAsync(settings.SourceRootPath, cancellationToken);
-        var annotations = await catalog.LoadExistingAnnotationsAsync(settings.SourceRootPath, allClips, cancellationToken);
+        var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
+        var annotations = await catalog.LoadExistingAnnotationsAsync(activeRoot, allClips, cancellationToken);
         var isAggregateView = string.Equals(
             folderRelativePath?.Trim(),
             AllFoldersToken,
             StringComparison.OrdinalIgnoreCase);
 
         var snapshot = await clipBrowserService.GetDirectorySnapshotAsync(
-            settings.SourceRootPath,
+            activeRoot,
             isAggregateView
-                ? settings.SourceRootPath
-                : ResolveAbsoluteFolderPath(settings.SourceRootPath, folderRelativePath),
+                ? activeRoot
+                : ResolveAbsoluteFolderPath(activeRoot, folderRelativePath),
             cancellationToken);
 
         var orderedClips = (isAggregateView ? allClips : snapshot.Clips)
@@ -120,7 +125,7 @@ public sealed class WorkspaceQueryService(
 
         var currentFolderRelativePath = isAggregateView
             ? AllFoldersToken
-            : NormalizeDirectoryRelativePath(Path.GetRelativePath(settings.SourceRootPath, snapshot.CurrentPath));
+            : NormalizeDirectoryRelativePath(Path.GetRelativePath(activeRoot, snapshot.CurrentPath));
 
         var currentFolderLabel = isAggregateView
             ? "Összes"
