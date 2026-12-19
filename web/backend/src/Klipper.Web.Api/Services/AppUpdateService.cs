@@ -14,7 +14,7 @@ public sealed class AppUpdateService(
     ILogger<AppUpdateService> logger)
 {
     public const string RepoOwner = "AntalJozsefminiszterur88";
-    public const string RepoName = "Klipper_Pro";
+    public const string RepoName = "Klippelo_Program";
     public const string HttpClientName = "GitHubUpdate";
 
     private readonly SemaphoreSlim updateGate = new(1, 1);
@@ -422,7 +422,7 @@ public sealed class AppUpdateService(
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
             $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest");
-        request.Headers.UserAgent.ParseAdd("Klipper-Pro/1.0");
+        request.Headers.UserAgent.ParseAdd("Klippelo-Program/1.0");
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
 
         using var response = await client.SendAsync(request, cancellationToken);
@@ -464,8 +464,8 @@ public sealed class AppUpdateService(
     private static string ExpectedAssetName()
     {
         return OperatingSystem.IsWindows()
-            ? "KlipperPro-win-x64.zip"
-            : "KlipperPro-linux-x64.zip";
+            ? "KlippeloProgram-win-x64.zip"
+            : "KlippeloProgram-linux-x64.zip";
     }
 
     private static int CompareVersions(string current, string latest)
@@ -520,6 +520,7 @@ public sealed class AppUpdateService(
                 UseShellExecute = false,
                 CreateNoWindow = true,
             };
+            startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
             foreach (var arg in args)
             {
                 startInfo.ArgumentList.Add(arg);

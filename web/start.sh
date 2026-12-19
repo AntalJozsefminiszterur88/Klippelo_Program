@@ -86,7 +86,7 @@ if [[ $RESOLVE_EXIT_CODE -eq 10 ]]; then
     echo "A futó backend régebbi a jelenlegi buildnél, újraindítás szükséges."
     stop_running_instance "$PORT_RESULT"
   else
-    echo "A Klipper Web már fut itt: $APP_URL"
+    echo "A Klippelő Program már fut itt: $APP_URL"
     open_url "$APP_URL"
     exit 0
   fi
@@ -101,8 +101,8 @@ export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
 # megnyitója xdg-open-t hívna, ami a meglévő ablakba tenne egy fület.
 export WebUi__OpenBrowserOnStartup=false
 
-echo "Klipper Web URL: $APP_URL"
-echo "Klipper Web indul..."
+echo "Klippelő Program URL: $APP_URL"
+echo "Klippelő Program indul..."
 
 # Szándékosan nincs exec: így életben marad a cleanup_and_report csapda, és a
 # backend összeomlásáról is szól az értesítés, nem csak az indítási hibákról.

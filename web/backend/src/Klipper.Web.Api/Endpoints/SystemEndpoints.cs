@@ -167,7 +167,7 @@ public static class SystemEndpoints
         {
             var jsonPayload = JsonSerializer.Serialize(new
             {
-                titleQuery = "Klipper Pro",
+                titleQuery = "Klippelő Program",
                 startBroadcast = true,
             });
             using var content = new StringContent(

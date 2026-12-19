@@ -1,4 +1,4 @@
-# Klipper Web
+# Klippelő Program (Web)
 
 A webes verzió külön workspace-ben épül, hogy a desktop Avalonia app változatlan maradjon.
 
@@ -56,7 +56,7 @@ Az indító script:
 - elindítja a helyi backend hostot
 - alapból megnyitja a böngészőt
 - ha a default port foglalt, megpróbál szabad portot találni
-- ha a Klipper Web már fut, nem indít második példányt, csak visszanyitja
+- ha a Klippelő Program már fut, nem indít második példányt, csak visszanyitja
 
 Opciók:
 

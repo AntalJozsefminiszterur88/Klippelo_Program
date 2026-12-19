@@ -74,7 +74,7 @@ export function ClipLibrary({
       </div>
 
       {error ? <div className="empty-state"><strong>Betöltési hiba</strong><p>{error.message}</p></div> : null}
-      {isLoading && !workspace ? <div className="empty-state"><strong>Betöltés folyamatban</strong><p>A Klipper Web most olvassa be a forrásmappát és a klipeket.</p></div> : null}
+      {isLoading && !workspace ? <div className="empty-state"><strong>Betöltés folyamatban</strong><p>A Klippelő Program most olvassa be a forrásmappát és a klipeket.</p></div> : null}
       {!error && workspace && !workspace.sourceRootAvailable ? <div className="empty-state"><strong>Forrásmappa szükséges</strong><p>{workspace.statusMessage}</p></div> : null}
 
       {mergeTools}

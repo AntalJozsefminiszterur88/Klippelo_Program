@@ -1,4 +1,4 @@
-name: Build and Release Klipper Pro
+name: Build and Release Klippelő Program
 
 on:
   push:
@@ -20,10 +20,10 @@ jobs:
         include:
           - os: ubuntu-latest
             rid: linux-x64
-            archive_name: KlipperPro-linux-x64.zip
+            archive_name: KlippeloProgram-linux-x64.zip
           - os: windows-latest
             rid: win-x64
-            archive_name: KlipperPro-win-x64.zip
+            archive_name: KlippeloProgram-win-x64.zip
 
     runs-on: ${{ matrix.os }}
 

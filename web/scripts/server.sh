@@ -42,7 +42,7 @@ stop_running_instance() {
     return 0
   fi
 
-  echo "Futó Klipper Web leállítása (PID: $pid)..."
+  echo "Futó Klippelő Program leállítása (PID: $pid)..."
   kill "$pid" >/dev/null 2>&1 || true
 
   for _ in {1..20}; do
@@ -63,7 +63,7 @@ stop_running_instance() {
     sleep 0.25
   done
 
-  echo "A futó Klipper Web példány nem állt le időben." >&2
+  echo "A futó Klippelő Program példány nem állt le időben." >&2
   exit 1
 }
 

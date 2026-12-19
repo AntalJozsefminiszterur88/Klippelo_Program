@@ -46,10 +46,15 @@ public sealed class AutostartServiceTests : IDisposable
             ObsOutputPath: "/tmp/obs/Incoming",
             KeepRunningInBackgroundWhenObs: true);
 
+        var legacyPath = Path.Combine(autostartDir, "klipper-pro-background.desktop");
+        Directory.CreateDirectory(autostartDir);
+        File.WriteAllText(legacyPath, "old");
+
         var enabled = service.Sync(obsSettings);
         Assert.True(enabled.IsEnabled);
         Assert.NotNull(enabled.EntryPath);
         Assert.True(File.Exists(enabled.EntryPath));
+        Assert.False(File.Exists(legacyPath));
 
         var content = File.ReadAllText(enabled.EntryPath!);
         Assert.Contains("--no-browser", content);
@@ -88,8 +93,8 @@ public sealed class AutostartServiceTests : IDisposable
             isWindows: true,
             isLinux: false,
             installMode: "git",
-            repoRoot: @"C:\Tools\Klipper_Pro",
-            appBaseDir: @"C:\Tools\Klipper_Pro");
+            repoRoot: @"C:\Tools\Klippelo_Program",
+            appBaseDir: @"C:\Tools\Klippelo_Program");
 
         var obsSettings = new AppSettings(
             SourceRootPath: @"C:\Clips",
@@ -106,7 +111,7 @@ public sealed class AutostartServiceTests : IDisposable
         var content = File.ReadAllText(enabled.EntryPath!);
         Assert.Contains("-NoBrowser", content);
         Assert.Contains("0, False", content);
-        Assert.Contains(@"C:\Tools\Klipper_Pro\web\start.ps1", content);
+        Assert.Contains(@"C:\Tools\Klippelo_Program\web\start.ps1", content);
 
         var releaseService = CreateService(
             targetDir: startupDir,
@@ -114,12 +119,12 @@ public sealed class AutostartServiceTests : IDisposable
             isLinux: false,
             installMode: "release",
             repoRoot: null,
-            appBaseDir: @"C:\Program Files\KlipperPro");
+            appBaseDir: @"C:\Program Files\KlippeloProgram");
 
         var releaseEnabled = releaseService.Sync(obsSettings);
         var releaseContent = File.ReadAllText(releaseEnabled.EntryPath!);
         Assert.Contains("WebUi__OpenBrowserOnStartup", releaseContent);
-        Assert.Contains(@"C:\Program Files\KlipperPro\Klipper.Web.Api.exe", releaseContent);
+        Assert.Contains(@"C:\Program Files\KlippeloProgram\Klipper.Web.Api.exe", releaseContent);
         Assert.Contains("0, False", releaseContent);
 
         var removed = releaseService.Sync(obsSettings with { ObsOutputPath = "" });

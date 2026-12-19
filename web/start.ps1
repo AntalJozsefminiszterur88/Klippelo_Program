@@ -152,7 +152,7 @@ if ($null -eq $SelectedPort) {
 $AppUrl = "http://$DefaultHost`:$SelectedPort"
 
 if ($AlreadyRunning) {
-    Write-Host "A Klipper Web már fut itt: $AppUrl"
+    Write-Host "A Klippelő Program már fut itt: $AppUrl"
     if (-not $NoBrowserEffective) {
         Start-Process $AppUrl
     }
@@ -165,7 +165,7 @@ if (-not $env:ASPNETCORE_ENVIRONMENT) {
 }
 $env:WebUi__OpenBrowserOnStartup = if ($NoBrowserEffective) { "false" } else { "true" }
 
-Write-Host "Klipper Web URL: $AppUrl"
-Write-Host "Klipper Web indul..."
+Write-Host "Klippelő Program URL: $AppUrl"
+Write-Host "Klippelő Program indul..."
 
 dotnet run --no-build --no-launch-profile --project $BackendProject

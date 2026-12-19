@@ -7,8 +7,10 @@ public sealed record AutostartStatus(bool IsEnabled, string? EntryPath, string? 
 
 public sealed class AutostartService
 {
-    private const string LinuxEntryFileName = "klipper-pro-background.desktop";
-    private const string WindowsEntryFileName = "KlipperProBackground.vbs";
+    private const string LinuxEntryFileName = "klippelo-program-background.desktop";
+    private const string LegacyLinuxEntryFileName = "klipper-pro-background.desktop";
+    private const string WindowsEntryFileName = "KlippeloProgramBackground.vbs";
+    private const string LegacyWindowsEntryFileName = "KlipperProBackground.vbs";
 
     private readonly AppUpdateService updateService;
     private readonly IHostEnvironment environment;
@@ -115,6 +117,8 @@ public sealed class AutostartService
 
             try
             {
+                CleanupLegacyEntry(entryPath);
+
                 if (shouldEnable)
                 {
                     var content = BuildEntryContent();
@@ -142,6 +146,23 @@ public sealed class AutostartService
                 logger.LogWarning(error, "Nem sikerült szinkronizálni az automatikus indítást: {EntryPath}", entryPath);
                 return new AutostartStatus(File.Exists(entryPath), entryPath, lastError);
             }
+        }
+    }
+
+    private void CleanupLegacyEntry(string entryPath)
+    {
+        var parentDir = Path.GetDirectoryName(entryPath);
+        if (string.IsNullOrWhiteSpace(parentDir))
+        {
+            return;
+        }
+
+        var legacyName = IsWindows ? LegacyWindowsEntryFileName : LegacyLinuxEntryFileName;
+        var legacyPath = Path.Combine(parentDir, legacyName);
+        if (File.Exists(legacyPath))
+        {
+            File.Delete(legacyPath);
+            logger.LogInformation("Régi automatikus indítás eltávolítva: {LegacyPath}", legacyPath);
         }
     }
 
@@ -225,7 +246,7 @@ public sealed class AutostartService
                     "Version=1.0",
                     "Type=Application",
                     "Terminal=false",
-                    "Name=Klipper Pro Background",
+                    "Name=Klippelő Program Background",
                     "Comment=OBS klip szortírozó háttérfolyamat",
                     $"Exec=/bin/bash \"{startSh}\" --no-browser",
                     $"Path={webDir}",
@@ -247,7 +268,7 @@ public sealed class AutostartService
             "Version=1.0",
             "Type=Application",
             "Terminal=false",
-            "Name=Klipper Pro Background",
+            "Name=Klippelő Program Background",
             "Comment=OBS klip szortírozó háttérfolyamat",
             $"Exec=/usr/bin/env ASPNETCORE_URLS=http://127.0.0.1:5188 WebUi__OpenBrowserOnStartup=false \"{binaryPath}\"",
             $"Path={appDir}",

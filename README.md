@@ -1,4 +1,4 @@
-# Klipper Pro
+# Klippelő Program
 
 Cross-platform (**Windows és Linux**) helyi webes klipkezelő, vágó, összefűző és feltöltő alkalmazás **OBS Studio** és **Medal.tv** támogatással.
 

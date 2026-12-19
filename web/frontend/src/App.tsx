@@ -176,7 +176,7 @@ function App() {
     setVatiVisionFeedback(null)
     try {
       const result = await shareWithVatiVision()
-      setVatiVisionFeedback({ ok: true, text: result.message || 'VatiVision átváltva a Klipper Pro ablakra.' })
+      setVatiVisionFeedback({ ok: true, text: result.message || 'VatiVision átváltva a Klippelő Program ablakra.' })
       window.setTimeout(() => {
         setVatiVisionFeedback((current) => (current?.ok ? null : current))
       }, 4500)
@@ -198,7 +198,7 @@ function App() {
       <main className="layout">
         <header className="topbar card">
           <div className="topbar-copy">
-            <p className="eyebrow">Klipper Web</p>
+            <p className="eyebrow">Klippelő Program</p>
             <h1>Videóközpontú klipválogató</h1>
           </div>
 

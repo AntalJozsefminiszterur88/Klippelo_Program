@@ -1,4 +1,4 @@
-# Klipper Web Architecture
+# Klippelő Program — Web Architektúra
 
 ## Cél
 

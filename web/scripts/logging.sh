@@ -24,8 +24,8 @@ cleanup_and_report() {
 
   [[ $exit_code -eq 0 ]] && return 0
   if [[ "$NOTIFY_ON_FAILURE" == "1" ]] && command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Klipper Pro" -u critical \
-      "A Klipper Pro nem indult el" \
+    notify-send -a "Klippelő Program" -u critical \
+      "A Klippelő Program nem indult el" \
       "Kilépési kód: $exit_code
 Napló: $KLIPPER_LOG_FILE"
   fi

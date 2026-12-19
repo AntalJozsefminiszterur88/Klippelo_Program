@@ -64,7 +64,7 @@ public sealed class KlipperApiAuth
         if (string.IsNullOrWhiteSpace(secret))
         {
             throw new InvalidOperationException(
-                "Hiányzik a KLIPPER_API_SECRET kulcs. Állítsd be a Klipper Pro mappában lévő .env fájlban vagy környezeti változóként.");
+                "Hiányzik a KLIPPER_API_SECRET kulcs. Állítsd be a Klippelő Program mappában lévő .env fájlban vagy környezeti változóként.");
         }
 
         return new AuthenticationHeaderValue("Bearer", secret);

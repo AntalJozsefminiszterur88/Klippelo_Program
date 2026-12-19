@@ -2,9 +2,9 @@
 Version=1.0
 Type=Application
 Terminal=false
-Name=Klipper Pro Web
-Comment=Indítja a Klipper Pro webes felületét
-Exec=/path/to/Klipper_Pro/web/start.sh
-Icon=/path/to/Klipper_Pro/icon.ico
+Name=Klippelő Program
+Comment=Indítja a Klippelő Program webes felületét
+Exec=/path/to/Klippelo_Program/web/start.sh
+Icon=/path/to/Klippelo_Program/icon.ico
 Categories=Development;
-Path=/path/to/Klipper_Pro/web
+Path=/path/to/Klippelo_Program/web
