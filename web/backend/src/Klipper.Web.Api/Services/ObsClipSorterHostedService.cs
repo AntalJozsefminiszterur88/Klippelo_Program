@@ -15,6 +15,8 @@ public sealed class ObsClipSorterHostedService : BackgroundService
     private readonly AutostartService? autostartService;
     private readonly ObsClipSorterEngine engine;
 
+    public event Action<string>? ClipSorted;
+
     public ObsClipSorterHostedService(
         IAppSettingsStore settingsStore,
         IActiveWindowDetector windowDetector,
@@ -30,6 +32,7 @@ public sealed class ObsClipSorterHostedService : BackgroundService
 
         var gameIndex = GameMatcherIndex.LoadDefault(appDataPaths);
         engine = new ObsClipSorterEngine(windowDetector, gameIndex, logger);
+        engine.ClipSorted += path => ClipSorted?.Invoke(path);
     }
 
     public bool IsActive => engine.IsEnabled;

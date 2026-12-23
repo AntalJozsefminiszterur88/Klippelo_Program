@@ -144,6 +144,35 @@ public sealed record ObsSorterStatusDto(
     string? LastError,
     string? ActiveWindowSummary);
 
+public sealed record ObsHealthIssueDto(
+    string Category,
+    string Summary);
+
+public sealed record ObsHealthStatusDto(
+    bool IsEnabled,
+    bool ObsRunning,
+    bool? ReplayBufferActive,
+    bool DesktopAudioHealthy,
+    bool MicAudioHealthy,
+    IReadOnlyList<ObsHealthIssueDto> Issues,
+    DateTimeOffset? LastCheckedAtUtc,
+    string? LastSilentClipName,
+    DateTimeOffset? LastRestartAtUtc,
+    string? LastRestartMessage);
+
+public sealed record MicResumeGuardStatusDto(
+    bool IsSupported,
+    bool IsRunning,
+    int TrackedUsbMicCount,
+    string? LastMessage,
+    DateTimeOffset? LastCheckAtUtc,
+    DateTimeOffset? LastRecoveryAtUtc);
+
+public sealed record ObsRestartResultDto(
+    bool Ok,
+    string Message,
+    ObsHealthStatusDto Health);
+
 public sealed record SystemInfoDto(
     string Platform,
     string OsDescription,
@@ -154,7 +183,9 @@ public sealed record SystemInfoDto(
     bool AutostartEnabled = false,
     string? AutostartPath = null,
     string? AutostartError = null,
-    bool FfmpegAvailable = false);
+    bool FfmpegAvailable = false,
+    ObsHealthStatusDto? ObsHealth = null,
+    MicResumeGuardStatusDto? MicResumeGuard = null);
 
 public sealed record FfmpegStatusDto(
     bool IsAvailable,

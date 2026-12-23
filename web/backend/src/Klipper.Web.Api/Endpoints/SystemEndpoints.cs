@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Klipper.Core.Abstractions;
 using Klipper.Core.Models;
+using Klipper.Infrastructure.ObsHealth;
 using Klipper.Web.Api.Contracts;
 using Klipper.Web.Api.Services;
 
@@ -49,6 +50,18 @@ public static class SystemEndpoints
             .WithName("ShutdownApp")
             .WithOpenApi();
 
+        group.MapPost("/system/obs/check", CheckObsHealthAsync)
+            .WithName("CheckObsHealth")
+            .WithOpenApi();
+
+        group.MapPost("/system/obs/restart", RestartObsAsync)
+            .WithName("RestartObs")
+            .WithOpenApi();
+
+        group.MapPost("/system/mic/recover", RecoverMicAsync)
+            .WithName("RecoverMic")
+            .WithOpenApi();
+
         group.MapPost("/system/vativision/share", ShareWithVatiVisionAsync)
             .WithName("ShareWithVatiVision")
             .WithOpenApi();
@@ -66,11 +79,15 @@ public static class SystemEndpoints
         AppUpdateService updateService,
         AutostartService autostartService,
         FfmpegInstallerService ffmpegInstaller,
+        ObsHealthMonitorHostedService obsHealthMonitor,
+        PipeWireMicResumeGuardHostedService micResumeGuard,
         CancellationToken cancellationToken)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
         var sorter = obsSorter.GetStatus();
         var autostart = autostartService.GetStatus();
+        var obsHealth = MapObsHealth(obsHealthMonitor.GetStatus());
+        var micGuard = MapMicGuard(micResumeGuard.GetStatus());
         var (installMode, _) = updateService.DetectInstallMode();
         var platform = OperatingSystem.IsWindows()
             ? "windows"
@@ -104,8 +121,58 @@ public static class SystemEndpoints
             AutostartEnabled: autostart.IsEnabled,
             AutostartPath: autostart.EntryPath,
             AutostartError: autostart.LastError,
-            FfmpegAvailable: ffmpegInstaller.GetStatus().IsAvailable));
+            FfmpegAvailable: ffmpegInstaller.GetStatus().IsAvailable,
+            ObsHealth: obsHealth,
+            MicResumeGuard: micGuard));
     }
+
+    private static async Task<IResult> CheckObsHealthAsync(
+        ObsHealthMonitorHostedService obsHealthMonitor,
+        CancellationToken cancellationToken)
+    {
+        var health = await obsHealthMonitor.CheckNowAsync(cancellationToken);
+        return Results.Ok(MapObsHealth(health));
+    }
+
+    private static async Task<IResult> RestartObsAsync(
+        ObsHealthMonitorHostedService obsHealthMonitor,
+        CancellationToken cancellationToken)
+    {
+        var (ok, message, health) = await obsHealthMonitor.RestartObsAndRecheckAsync(cancellationToken);
+        return Results.Ok(new ObsRestartResultDto(ok, message, MapObsHealth(health)));
+    }
+
+    private static async Task<IResult> RecoverMicAsync(
+        PipeWireMicResumeGuardHostedService micResumeGuard,
+        ObsHealthMonitorHostedService obsHealthMonitor,
+        CancellationToken cancellationToken)
+    {
+        var status = await micResumeGuard.CheckAndRecoverAsync(cancellationToken);
+        obsHealthMonitor.RequestImmediateCheck();
+        return Results.Ok(MapMicGuard(status));
+    }
+
+    private static ObsHealthStatusDto MapObsHealth(ObsHealthSnapshot snapshot) =>
+        new(
+            IsEnabled: snapshot.IsEnabled,
+            ObsRunning: snapshot.ObsRunning,
+            ReplayBufferActive: snapshot.ReplayBufferActive,
+            DesktopAudioHealthy: snapshot.DesktopAudioHealthy,
+            MicAudioHealthy: snapshot.MicAudioHealthy,
+            Issues: snapshot.Issues.Select(i => new ObsHealthIssueDto(i.Category, i.Summary)).ToList(),
+            LastCheckedAtUtc: snapshot.LastCheckedAtUtc,
+            LastSilentClipName: snapshot.LastSilentClipName,
+            LastRestartAtUtc: snapshot.LastRestartAtUtc,
+            LastRestartMessage: snapshot.LastRestartMessage);
+
+    private static MicResumeGuardStatusDto MapMicGuard(MicResumeGuardStatus status) =>
+        new(
+            IsSupported: status.IsSupported,
+            IsRunning: status.IsRunning,
+            TrackedUsbMicCount: status.TrackedUsbMicCount,
+            LastMessage: status.LastMessage,
+            LastCheckAtUtc: status.LastCheckAtUtc,
+            LastRecoveryAtUtc: status.LastRecoveryAtUtc);
 
     private static IResult GetFfmpegStatus(FfmpegInstallerService ffmpegInstaller) =>
         Results.Ok(ffmpegInstaller.GetStatus());

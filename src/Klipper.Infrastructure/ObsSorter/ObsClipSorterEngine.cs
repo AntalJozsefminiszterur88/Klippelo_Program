@@ -52,6 +52,8 @@ public sealed class ObsClipSorterEngine
     private DateTimeOffset? lastSortedAtUtc;
     private string? lastError;
 
+    public event Action<string>? ClipSorted;
+
     public ObsClipSorterEngine(
         IActiveWindowDetector windowDetector,
         GameMatcherIndex gameMatcher,
@@ -335,6 +337,15 @@ public sealed class ObsClipSorterEngine
             }
 
             logger.LogInformation("OBS klip szortírozva: {Clip} -> {Folder}", name, folderName);
+
+            try
+            {
+                ClipSorted?.Invoke(destinationPath);
+            }
+            catch (Exception error)
+            {
+                logger.LogWarning(error, "A ClipSorted esemény feldolgozása sikertelen: {Clip}", destinationPath);
+            }
         }
         catch (FileNotFoundException)
         {

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   applyUpdate,
   checkForUpdate,
+  checkObsHealth,
   checkSystemHealth,
   createUploaderProfile,
   deleteUploaderProfile,
@@ -10,6 +11,8 @@ import {
   fetchUploaderProfiles,
   installFfmpeg,
   pickFolder,
+  recoverMic,
+  restartObs,
   selectActiveUploaderProfile,
   shutdownApp,
 } from '../api/client'
@@ -65,6 +68,13 @@ export function SettingsPanel({
   const [installingFfmpeg, setInstallingFfmpeg] = useState(false)
   const [ffmpegStatusMessage, setFfmpegStatusMessage] = useState<string | null>(null)
   const [ffmpegError, setFfmpegError] = useState<string | null>(null)
+  const [checkingObsHealth, setCheckingObsHealth] = useState(false)
+  const [restartingObs, setRestartingObs] = useState(false)
+  const [obsHealthMessage, setObsHealthMessage] = useState<string | null>(null)
+  const [obsHealthError, setObsHealthError] = useState<string | null>(null)
+  const [recoveringMic, setRecoveringMic] = useState(false)
+  const [micGuardMessage, setMicGuardMessage] = useState<string | null>(null)
+  const [micGuardError, setMicGuardError] = useState<string | null>(null)
 
   const [newProfileName, setNewProfileName] = useState('')
   const [profileBusy, setProfileBusy] = useState(false)
@@ -275,6 +285,66 @@ export function SettingsPanel({
       setFfmpegError(error instanceof Error ? error.message : 'Nem sikerült telepíteni az FFmpeg-et.')
     } finally {
       setInstallingFfmpeg(false)
+    }
+  }
+
+  async function handleCheckObsHealth() {
+    if (checkingObsHealth) return
+    setCheckingObsHealth(true)
+    setObsHealthError(null)
+    setObsHealthMessage(null)
+    try {
+      const result = await checkObsHealth()
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
+      if (!result.obsRunning) {
+        setObsHealthError('Az OBS jelenleg nem fut.')
+      } else if (result.issues.length === 0) {
+        setObsHealthMessage('Rendben — mindkét hangforrás és a Replay Buffer aktív.')
+      } else {
+        setObsHealthError(result.issues.map((item) => item.summary).join(' • '))
+      }
+    } catch (error) {
+      setObsHealthError(error instanceof Error ? error.message : 'Nem sikerült ellenőrizni az OBS hangállapotát.')
+    } finally {
+      setCheckingObsHealth(false)
+    }
+  }
+
+  async function handleRestartObs() {
+    if (restartingObs) return
+    setRestartingObs(true)
+    setObsHealthError(null)
+    setObsHealthMessage('OBS újraindítása folyamatban…')
+    try {
+      const result = await restartObs()
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
+      if (result.ok && result.health.issues.length === 0) {
+        setObsHealthMessage(result.message)
+      } else {
+        setObsHealthMessage(null)
+        setObsHealthError(result.message)
+      }
+    } catch (error) {
+      setObsHealthMessage(null)
+      setObsHealthError(error instanceof Error ? error.message : 'Nem sikerült újraindítani az OBS-t.')
+    } finally {
+      setRestartingObs(false)
+    }
+  }
+
+  async function handleRecoverMic() {
+    if (recoveringMic) return
+    setRecoveringMic(true)
+    setMicGuardError(null)
+    setMicGuardMessage(null)
+    try {
+      const status = await recoverMic()
+      await queryClient.invalidateQueries({ queryKey: ['system-info'] })
+      setMicGuardMessage(status.lastMessage ?? 'Ellenőrzés kész.')
+    } catch (error) {
+      setMicGuardError(error instanceof Error ? error.message : 'Nem sikerült ellenőrizni a mikrofont.')
+    } finally {
+      setRecoveringMic(false)
     }
   }
 
@@ -668,7 +738,88 @@ export function SettingsPanel({
                       <small className="settings-feedback is-error">{systemInfo.autostartError}</small>
                     ) : null}
                   </div>
+                  <div className="info-card">
+                    <span>OBS hang- és Replay figyelő</span>
+                    {(() => {
+                      const health = systemInfo?.obsHealth
+                      const healthy = Boolean(health?.obsRunning && health.issues.length === 0)
+                      const pillLabel = !health
+                        ? 'Ellenőrzés…'
+                        : !health.obsRunning
+                          ? 'OBS nem fut'
+                          : healthy
+                            ? 'Rendben'
+                            : 'Hiba észlelve'
+                      return (
+                        <>
+                          <span className={`status-pill ${healthy ? 'is-online' : 'is-offline'}`}>
+                            {pillLabel}
+                          </span>
+                          {health?.obsRunning ? (
+                            <small className="settings-feedback">
+                              Rendszerhang: {health.desktopAudioHealthy ? 'OK' : 'Hiba'} • Mikrofon: {health.micAudioHealthy ? 'OK' : 'Hiba'} • Replay Buffer: {health.replayBufferActive === false ? 'Inaktív' : health.replayBufferActive === true ? 'Aktív' : 'Ismeretlen'}
+                            </small>
+                          ) : null}
+                          {health?.issues.map((issue) => (
+                            <small key={`${issue.category}-${issue.summary}`} className="settings-feedback is-error">
+                              • {issue.summary}
+                            </small>
+                          ))}
+                          {health?.lastSilentClipName ? (
+                            <small className="settings-feedback is-error">
+                              Utolsó néma klip: {health.lastSilentClipName}
+                            </small>
+                          ) : null}
+                          <div className="settings-button-row">
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => void handleCheckObsHealth()}
+                              disabled={checkingObsHealth || restartingObs}
+                            >
+                              {checkingObsHealth ? 'Ellenőrzés…' : 'Ellenőrzés most'}
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => void handleRestartObs()}
+                              disabled={restartingObs || checkingObsHealth}
+                            >
+                              {restartingObs ? 'Újraindítás…' : 'OBS újraindítása'}
+                            </button>
+                          </div>
+                          {obsHealthMessage ? <small className="settings-feedback">{obsHealthMessage}</small> : null}
+                          {obsHealthError ? <small className="settings-feedback is-error">{obsHealthError}</small> : null}
+                        </>
+                      )
+                    })()}
+                  </div>
                 </>
+              ) : null}
+              {systemInfo?.micResumeGuard?.isSupported ? (
+                <div className="info-card">
+                  <span>Alvás utáni mikrofon-védelem</span>
+                  <span className={`status-pill ${systemInfo.micResumeGuard.isRunning ? 'is-online' : 'is-offline'}`}>
+                    {systemInfo.micResumeGuard.isRunning
+                      ? `Aktív (${systemInfo.micResumeGuard.trackedUsbMicCount} USB mikrofon)`
+                      : 'Inaktív'}
+                  </span>
+                  {systemInfo.micResumeGuard.lastMessage ? (
+                    <small className="settings-feedback">{systemInfo.micResumeGuard.lastMessage}</small>
+                  ) : null}
+                  <div className="settings-button-row">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void handleRecoverMic()}
+                      disabled={recoveringMic}
+                    >
+                      {recoveringMic ? 'Ellenőrzés…' : 'Ellenőrzés most'}
+                    </button>
+                  </div>
+                  {micGuardMessage ? <small className="settings-feedback">{micGuardMessage}</small> : null}
+                  {micGuardError ? <small className="settings-feedback is-error">{micGuardError}</small> : null}
+                </div>
               ) : null}
               <div className="info-card">
                 <span>Aktuális mappa / Render lista</span>

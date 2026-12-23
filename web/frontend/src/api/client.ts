@@ -3,6 +3,9 @@ import type {
   ExportProgressDto,
   ExportRequest,
   FfmpegStatusDto,
+  MicResumeGuardStatusDto,
+  ObsHealthStatusDto,
+  ObsRestartResultDto,
   RenameClipRequest,
   RenameClipResultDto,
   SaveAnnotationRequest,
@@ -97,6 +100,24 @@ export function pickFolder(initialPath?: string): Promise<{ path: string | null 
 
 export function shutdownApp(): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>('/api/system/shutdown', {
+    method: 'POST',
+  })
+}
+
+export function checkObsHealth(): Promise<ObsHealthStatusDto> {
+  return requestJson<ObsHealthStatusDto>('/api/system/obs/check', {
+    method: 'POST',
+  })
+}
+
+export function restartObs(): Promise<ObsRestartResultDto> {
+  return requestJson<ObsRestartResultDto>('/api/system/obs/restart', {
+    method: 'POST',
+  })
+}
+
+export function recoverMic(): Promise<MicResumeGuardStatusDto> {
+  return requestJson<MicResumeGuardStatusDto>('/api/system/mic/recover', {
     method: 'POST',
   })
 }

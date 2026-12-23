@@ -31,6 +31,12 @@ builder.Services.AddKlipperInfrastructure();
 builder.Services.AddSingleton<IActiveWindowDetector, PlatformActiveWindowDetector>();
 builder.Services.AddSingleton<ObsClipSorterHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ObsClipSorterHostedService>());
+builder.Services.AddSingleton<DesktopAlertService>();
+builder.Services.AddSingleton<ObsProcessRestarter>();
+builder.Services.AddSingleton<ObsHealthMonitorHostedService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ObsHealthMonitorHostedService>());
+builder.Services.AddSingleton<PipeWireMicResumeGuardHostedService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PipeWireMicResumeGuardHostedService>());
 builder.Services.AddSingleton<MedalClipMetadataReader>();
 builder.Services.AddHttpClient(AppUpdateService.HttpClientName, client =>
 {

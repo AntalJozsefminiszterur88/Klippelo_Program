@@ -105,6 +105,39 @@ export interface ObsSorterStatusDto {
   activeWindowSummary: string | null
 }
 
+export interface ObsHealthIssueDto {
+  category: string
+  summary: string
+}
+
+export interface ObsHealthStatusDto {
+  isEnabled: boolean
+  obsRunning: boolean
+  replayBufferActive: boolean | null
+  desktopAudioHealthy: boolean
+  micAudioHealthy: boolean
+  issues: ObsHealthIssueDto[]
+  lastCheckedAtUtc: string | null
+  lastSilentClipName: string | null
+  lastRestartAtUtc: string | null
+  lastRestartMessage: string | null
+}
+
+export interface MicResumeGuardStatusDto {
+  isSupported: boolean
+  isRunning: boolean
+  trackedUsbMicCount: number
+  lastMessage: string | null
+  lastCheckAtUtc: string | null
+  lastRecoveryAtUtc: string | null
+}
+
+export interface ObsRestartResultDto {
+  ok: boolean
+  message: string
+  health: ObsHealthStatusDto
+}
+
 export interface SystemInfoDto {
   platform: 'windows' | 'linux' | 'macos' | 'other'
   osDescription: string
@@ -116,6 +149,8 @@ export interface SystemInfoDto {
   autostartPath: string | null
   autostartError: string | null
   ffmpegAvailable?: boolean
+  obsHealth?: ObsHealthStatusDto | null
+  micResumeGuard?: MicResumeGuardStatusDto | null
 }
 
 export interface FfmpegStatusDto {
