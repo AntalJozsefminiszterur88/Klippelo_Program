@@ -16,7 +16,8 @@ public sealed class ClipEditingService(
     ClipCatalog catalog,
     SourceRootChangeMonitor changeMonitor,
     MergeUndoHistory? mergeHistory = null,
-    ClipSubjectLearningStore? subjectLearning = null)
+    ClipSubjectLearningStore? subjectLearning = null,
+    TrimUndoStore? trimUndo = null)
 {
     public async Task SaveAnnotationAsync(
         SaveAnnotationRequest request,
@@ -107,6 +108,7 @@ public sealed class ClipEditingService(
         await MoveAnnotationAsync(activeRoot, clip.RelativePath, newRelativePath, cancellationToken);
         subjectLearning?.MoveOrigin(clip.FullPath, targetPath);
         mergeHistory?.RenameOutput(clip.FullPath, targetPath, newRelativePath);
+        trimUndo?.Rename(activeRoot, clip.RelativePath, newRelativePath);
         changeMonitor.MarkChanged("clip-renamed");
 
         return new RenameClipResultDto(
@@ -129,6 +131,12 @@ public sealed class ClipEditingService(
             await clipTrashService.MoveToTrashAsync(clip.FullPath, cancellationToken);
         }
 
+        // A vágás előtti eredeti is a kukába megy, hogy ne maradjon árván a lemezen.
+        if (trimUndo is not null)
+        {
+            await trimUndo.DiscardAsync(clip.RootPath, clip.RelativePath);
+        }
+
         // Keep the title and tags so restoring the clip from the trash restores them too.
         changeMonitor.MarkChanged("clip-deleted");
     }
@@ -138,14 +146,39 @@ public sealed class ClipEditingService(
         CancellationToken cancellationToken = default)
     {
         var clip = await catalog.ResolveClipAsync(request.RelativePath, cancellationToken);
+
+        // Az első vágáskor az eredeti fájl megmarad, hogy a vágás visszavonható legyen.
+        // Ha a klipnek már van mentett eredetije, az marad érvényben: a visszavonás
+        // mindig a vágatlan felvételt hozza vissza, akárhányszor vágták újra.
+        string? backupPath = null;
+        if (trimUndo is not null)
+        {
+            await trimUndo.PruneAsync(clip.RootPath, cancellationToken);
+            if (trimUndo.Find(clip.RootPath, clip.RelativePath) is null)
+            {
+                backupPath = TrimUndoStore.ReserveBackupPath(clip);
+            }
+        }
+
         var result = await clipTrimService.TrimAsync(
             new ClipTrimRequest(
                 clip,
                 request.KeepStartSeconds,
                 request.KeepEndSeconds,
                 request.RemoveMiddleStartSeconds,
-                request.RemoveMiddleEndSeconds),
+                request.RemoveMiddleEndSeconds,
+                KeepOriginalAtPath: backupPath),
             cancellationToken);
+
+        if (trimUndo is not null && backupPath is not null && File.Exists(backupPath))
+        {
+            trimUndo.Add(clip.RootPath, new TrimUndoEntry(
+                clip.RelativePath,
+                Path.GetFileName(backupPath),
+                result.OriginalDurationSeconds,
+                clip.SizeBytes,
+                trimUndo.Now));
+        }
 
         changeMonitor.MarkContentChanged(clip.FullPath);
         await hashService.InvalidateAsync(clip.FullPath, CancellationToken.None);
@@ -154,7 +187,80 @@ public sealed class ClipEditingService(
             clip.RelativePath,
             result.OriginalDurationSeconds,
             result.OutputDurationSeconds,
-            result.OutputSizeBytes);
+            result.OutputSizeBytes,
+            CanRevert: trimUndo?.Find(clip.RootPath, clip.RelativePath) is not null);
+    }
+
+    public async Task<RevertTrimResultDto> RevertTrimAsync(
+        string relativePath,
+        CancellationToken cancellationToken = default)
+    {
+        var clip = await catalog.ResolveClipAsync(relativePath, cancellationToken);
+        var entry = trimUndo?.Find(clip.RootPath, clip.RelativePath)
+            ?? throw new InvalidOperationException(
+                $"Ehhez a kliphez nincs visszaállítható eredeti. A vágás előtti fájl {TrimUndoStore.Retention.Days} napig marad meg.");
+        var backupPath = trimUndo!.GetBackupPath(clip.RootPath, entry);
+
+        // Két átnevezés ugyanazon a meghajtón: a vágott változat félreáll, az eredeti
+        // visszakerül a helyére. A klip így egy pillanatra sem vész el.
+        var asidePath = Path.Combine(
+            TrimUndoStore.GetFolderPath(clip.RootPath),
+            $"{Path.GetFileNameWithoutExtension(entry.BackupFileName).Replace("(eredeti ", "(vágott ")}{clip.Extension}");
+        await MoveWhenFreeAsync(clip.FullPath, asidePath);
+        try
+        {
+            File.Move(backupPath, clip.FullPath);
+        }
+        catch
+        {
+            File.Move(asidePath, clip.FullPath);
+            throw;
+        }
+
+        // A vágott változat a kukába kerül, onnan még visszahozható. Ha a kuka nem
+        // érhető el, töröljük: az eredetiből bármikor újra elkészíthető.
+        try
+        {
+            await clipTrashService.MoveToTrashAsync(asidePath, CancellationToken.None);
+        }
+        catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(asidePath); }
+            catch (Exception deleteError) when (deleteError is IOException or UnauthorizedAccessException) { }
+        }
+
+        // A bejegyzés a végén törlődik, így a kiürült mentésmappa is eltűnik.
+        trimUndo.Remove(clip.RootPath, clip.RelativePath);
+
+        changeMonitor.MarkContentChanged(clip.FullPath);
+        await hashService.InvalidateAsync(clip.FullPath, CancellationToken.None);
+        await thumbnailService.InvalidateAsync(clip, CancellationToken.None);
+        return new RevertTrimResultDto(clip.RelativePath, entry.OriginalDurationSeconds);
+    }
+
+    // Windows alatt a lejátszó még egy pillanatig foghatja a fájlt, miután a böngésző
+    // elengedte: rövid ideig újrapróbáljuk, mielőtt hibát jeleznénk.
+    private static async Task MoveWhenFreeAsync(string from, string to)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(from, to);
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= 10 || !File.Exists(from) || File.Exists(to))
+                {
+                    throw new InvalidOperationException(
+                        $"A klip fájlja éppen használatban van, ezért nem cserélhető le. Állítsd meg a videót, és próbáld újra. ({error.Message})",
+                        error);
+                }
+
+                await Task.Delay(200);
+            }
+        }
     }
 
     private async Task MoveAnnotationAsync(

@@ -18,9 +18,50 @@ $DefaultPort = if ($env:KLIPPER_WEB_PORT) { [int]$env:KLIPPER_WEB_PORT } else { 
 $MaxPortScan = if ($env:KLIPPER_WEB_PORT_SCAN_LIMIT) { [int]$env:KLIPPER_WEB_PORT_SCAN_LIMIT } else { 20 }
 $NoBrowserEffective = $NoBrowser.IsPresent -or ($env:KLIPPER_WEB_NO_BROWSER -eq "1")
 
-function Require-Command($Name) {
+function Update-PathFromRegistry {
+    # Egy frissen telepített program (pl. Node.js) útvonalát csak az újonnan nyitott
+    # ablakok látják. Itt újraolvassuk a rendszer és a felhasználó PATH-ját, hogy a
+    # telepítés után ne kelljen kijelentkezni vagy újraindítani a gépet.
+    $known = @{}
+    foreach ($entry in ($env:Path -split ';')) {
+        if ($entry) { $known[$entry.TrimEnd('\').ToLowerInvariant()] = $true }
+    }
+
+    $registryPath = @(
+        [Environment]::GetEnvironmentVariable("Path", "Machine"),
+        [Environment]::GetEnvironmentVariable("Path", "User")
+    ) -join ';'
+
+    foreach ($entry in ($registryPath -split ';')) {
+        $expanded = [Environment]::ExpandEnvironmentVariables($entry.Trim())
+        if (-not $expanded) { continue }
+        $key = $expanded.TrimEnd('\').ToLowerInvariant()
+        if (-not $known.ContainsKey($key)) {
+            $env:Path = "$($env:Path.TrimEnd(';'));$expanded"
+            $known[$key] = $true
+        }
+    }
+}
+
+function Require-Command($Name, $Hint) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "Hiányzó parancs: $Name. Telepítsd, majd próbáld újra."
+        Update-PathFromRegistry
+    }
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+        throw "Hiányzó parancs: $Name. $Hint"
+    }
+}
+
+function Require-DotnetSdk {
+    # A "dotnet" parancs akkor is létezik, ha csak futtatókörnyezet van a gépen (SDK
+    # nélkül); a fordításhoz SDK, a futtatáshoz ASP.NET Core 8 kell. A .NET 8 SDK
+    # mindkettőt tartalmazza.
+    $sdks = @(& dotnet --list-sdks)
+    $runtimes = @(& dotnet --list-runtimes)
+    $hasSdk = [bool]($sdks | Where-Object { $_ -match '^(8|9|[1-9]\d)\.' })
+    $hasRuntime = [bool]($runtimes | Where-Object { $_ -match '^Microsoft\.AspNetCore\.App 8\.' })
+    if (-not ($hasSdk -and $hasRuntime)) {
+        throw "Hiányzik a .NET 8 SDK. Telepítsd ezzel a paranccsal: winget install Microsoft.DotNet.SDK.8 (vagy innen: https://dotnet.microsoft.com/download/dotnet/8.0), majd indítsd újra a start.bat fájlt."
     }
 }
 
@@ -97,8 +138,9 @@ function Test-BackendBuildRequired {
     return $false
 }
 
-Require-Command "dotnet"
-Require-Command "npm"
+Require-Command "dotnet" "Telepítsd a .NET 8 SDK-t: winget install Microsoft.DotNet.SDK.8"
+Require-DotnetSdk
+Require-Command "npm" "Telepítsd a Node.js LTS-t: winget install OpenJS.NodeJS.LTS"
 
 Set-Location -LiteralPath $ScriptDir
 
@@ -126,6 +168,30 @@ if (Test-BackendBuildRequired) {
     Write-Host "Backend build fut..."
     dotnet build $BackendSolution
     if ($LASTEXITCODE -ne 0) { throw "Backend build sikertelen." }
+}
+
+# A beépített rögzítő natív motorja (capture\). Opcionális: csak akkor fordítjuk, ha
+# van cmake és a KLIPPER_FFMPEG_ROOT egy "shared" FFmpeg csomagra mutat (lásd
+# capture\README.md). A kiadott csomagban a motor készen benne van.
+$CaptureSrcDir = Join-Path (Split-Path $ScriptDir -Parent) "capture"
+$CaptureExe = Join-Path $CaptureSrcDir "build\Release\klipper-capture.exe"
+if ((Test-Path -LiteralPath (Join-Path $CaptureSrcDir "CMakeLists.txt")) -and
+    $env:KLIPPER_FFMPEG_ROOT -and
+    (Get-Command cmake -ErrorAction SilentlyContinue) -and
+    ($Rebuild -or -not (Test-Path -LiteralPath $CaptureExe))) {
+    Write-Host "Beépített rögzítő (klipper-capture) build fut..."
+    $captureBuildDir = Join-Path $CaptureSrcDir "build"
+    cmake -S $CaptureSrcDir -B $captureBuildDir -A x64 "-DFFMPEG_ROOT=$($env:KLIPPER_FFMPEG_ROOT)" | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        cmake --build $captureBuildDir --config Release --parallel
+    }
+    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $CaptureExe)) {
+        # Az FFmpeg DLL-eknek a motor mellett a helyük.
+        Copy-Item -Path (Join-Path $env:KLIPPER_FFMPEG_ROOT "bin\*.dll") -Destination (Split-Path $CaptureExe -Parent) -Force
+    }
+    else {
+        Write-Warning "A beépített rögzítő fordítása nem sikerült; a program többi része elindul."
+    }
 }
 
 $SelectedPort = $null

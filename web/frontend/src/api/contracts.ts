@@ -1,4 +1,127 @@
-export type ClipSourceMode = 'obs' | 'medal'
+export type ClipSourceMode = 'obs' | 'medal' | 'builtin'
+
+/** A beépített rögzítő (klipper-capture) beállításai. */
+export interface BuiltInCaptureSettings {
+  autoStart: boolean
+  monitor: string
+  fps: number
+  codec: 'h264' | 'hevc' | 'av1'
+  bitrateKbps: number
+  maxHeight: number
+  drawCursor: boolean
+  videoBackend: 'auto' | 'kms' | 'x11'
+  shortClipSeconds: number
+  longClipSeconds: number
+  shortClipHotkey: string
+  longClipHotkey: string
+  captureSystemAudio: boolean
+  systemAudioDevice: string
+  systemVolumePercent: number
+  captureMicrophone: boolean
+  microphoneDevice: string
+  microphoneVolumePercent: number
+  audioOffsetMs: number
+  saveSound: boolean
+  saveSoundDevice: string
+  saveSoundVolumePercent: number
+}
+
+export const defaultBuiltInCaptureSettings: BuiltInCaptureSettings = {
+  autoStart: true,
+  monitor: '',
+  fps: 60,
+  codec: 'h264',
+  bitrateKbps: 12000,
+  maxHeight: 0,
+  drawCursor: true,
+  videoBackend: 'auto',
+  shortClipSeconds: 15,
+  longClipSeconds: 30,
+  shortClipHotkey: 'PageDown',
+  longClipHotkey: 'PageUp',
+  captureSystemAudio: true,
+  systemAudioDevice: '',
+  systemVolumePercent: 100,
+  captureMicrophone: true,
+  microphoneDevice: '',
+  microphoneVolumePercent: 100,
+  audioOffsetMs: 0,
+  saveSound: true,
+  saveSoundDevice: '',
+  saveSoundVolumePercent: 50,
+}
+
+export interface CaptureAudioSourceStatus {
+  enabled: boolean
+  connected: boolean
+  levelDb: number
+  silentSeconds: number
+}
+
+export type CaptureState = 'disabled' | 'missing' | 'stopped' | 'starting' | 'capturing' | 'error'
+
+/** A beépített rögzítő élő állapota (/api/capture/status és az eseményfolyam). */
+export interface CaptureStatusDto {
+  modeEnabled: boolean
+  engineAvailable: boolean
+  enginePath: string | null
+  engineVersion: string | null
+  state: CaptureState
+  error: string | null
+  stoppedByUser: boolean
+  fps: number
+  targetFps: number
+  framesDropped: number
+  encoder: string
+  videoBackend: string
+  width: number
+  height: number
+  bufferSeconds: number
+  bufferBytes: number
+  bufferTargetSeconds: number
+  systemAudio: CaptureAudioSourceStatus
+  microphone: CaptureAudioSourceStatus
+  recording: boolean
+  recordingPath: string | null
+  recordingSeconds: number
+  lastSavedClip: string | null
+  lastSavedAtUtc: string | null
+  lastSavedSeconds: number | null
+  lastSaveError: string | null
+  hotkeyWarning: string | null
+  needsScreenPermission: boolean
+  restartCount: number
+  shortClipSeconds: number
+  longClipSeconds: number
+  updatedAtUtc: string
+}
+
+export interface CaptureMonitorInfo {
+  id: string
+  name: string
+  width: number
+  height: number
+  refresh: number
+  primary: boolean
+}
+
+export interface CaptureAudioDeviceInfo {
+  id: string
+  name: string
+  isDefault: boolean
+}
+
+export interface CaptureDeviceListDto {
+  monitors: CaptureMonitorInfo[]
+  audioOutputs: CaptureAudioDeviceInfo[]
+  audioInputs: CaptureAudioDeviceInfo[]
+}
+
+export interface CaptureActionResultDto {
+  ok: boolean
+  message: string
+  status: CaptureStatusDto
+}
 
 export interface SettingsDto {
   sourceRootPath: string
@@ -15,6 +138,7 @@ export interface SettingsDto {
   apiSecretPreview?: string | null
   apiSecret?: string
   clearApiSecret?: boolean
+  builtInCapture?: BuiltInCaptureSettings | null
 }
 
 export interface FolderItemDto {
@@ -42,6 +166,8 @@ export interface ClipItemDto {
   uploaderTagId: number | null
   subjectTagId: number | null
   suggestedSubjectTagId: number | null
+  /** Nem null, ha a klipet megvágták és az eredetije még megvan: a vágás előtti hossz. */
+  trimOriginalDurationSeconds?: number | null
 }
 
 export interface WorkspaceStateDto {
@@ -75,6 +201,7 @@ export interface UpdateSettingsRequest {
   uploaderProfiles?: string[]
   apiSecret?: string
   clearApiSecret?: boolean
+  builtInCapture?: BuiltInCaptureSettings | null
 }
 
 export interface UploaderProfileItemDto {
@@ -210,6 +337,12 @@ export interface TrimClipResultDto {
   originalDurationSeconds: number
   outputDurationSeconds: number
   outputSizeBytes: number
+  canRevert?: boolean
+}
+
+export interface RevertTrimResultDto {
+  relativePath: string
+  restoredDurationSeconds: number
 }
 
 export interface MergeClipsRequest { relativePaths: string[]; customName?: string }

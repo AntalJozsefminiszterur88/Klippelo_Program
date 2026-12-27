@@ -72,6 +72,57 @@ jobs:
           cp icon.ico dist/${{ matrix.rid }}/icon.ico
           cp .env.example dist/${{ matrix.rid }}/.env.example
 
+      # ---- Beépített rögzítő (klipper-capture) -------------------------------
+      # A natív motor a csomag capture/ mappájába kerül, a hozzá linkelt FFmpeg
+      # könyvtárakkal együtt (BtbN LGPL "shared" build). A legfrissebb kiadási ágat
+      # választjuk; rögzíteni a KC_FFMPEG_SERIES repó-változóval lehet (pl. "n8.0").
+      - name: Resolve bundled FFmpeg build
+        id: ffmpeg
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KC_FFMPEG_SERIES: ${{ vars.KC_FFMPEG_SERIES }}
+        run: |
+          if [[ "${{ matrix.rid }}" == "win-x64" ]]; then
+            pattern='/ffmpeg-n[0-9.]+-latest-win64-lgpl-shared-[0-9.]+\.zip$'
+          else
+            pattern='/ffmpeg-n[0-9.]+-latest-linux64-lgpl-shared-[0-9.]+\.tar\.xz$'
+          fi
+          release_id="$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest --jq '.id')"
+          urls="$(gh api --paginate "repos/BtbN/FFmpeg-Builds/releases/${release_id}/assets" --jq '.[].browser_download_url' | grep -E "$pattern" || true)"
+          if [[ -n "${KC_FFMPEG_SERIES:-}" ]]; then
+            urls="$(grep -F "/ffmpeg-${KC_FFMPEG_SERIES}-" <<<"$urls" || true)"
+          fi
+          url="$(sort -V <<<"$urls" | tail -n 1)"
+          if [[ -z "$url" ]]; then
+            echo "Nem találtam megfelelő FFmpeg csomagot (minta: $pattern, ág: ${KC_FFMPEG_SERIES:-bármelyik})." >&2
+            exit 1
+          fi
+          echo "FFmpeg: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Build capture engine (Linux)
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        env:
+          FFMPEG_URL: ${{ steps.ffmpeg.outputs.url }}
+        run: |
+          # Régi glibc-s konténerben fordítunk, hogy a bináris régebbi disztrókon is elinduljon.
+          docker run --rm \
+            -e FFMPEG_URL \
+            -e KC_INSTALL_DEPS=1 \
+            -e KC_CHOWN="$(id -u):$(id -g)" \
+            -v "$PWD":/work -w /work \
+            ubuntu:22.04 \
+            bash capture/scripts/build-release-linux.sh dist/linux-x64/capture
+
+      - name: Build capture engine (Windows)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        env:
+          FFMPEG_URL: ${{ steps.ffmpeg.outputs.url }}
+        run: ./capture/scripts/build-release-windows.ps1 -OutDir dist/win-x64/capture
+
       - name: Package Windows zip
         if: matrix.rid == 'win-x64'
         shell: pwsh
@@ -83,6 +134,7 @@ jobs:
         shell: bash
         run: |
           chmod +x dist/linux-x64/Klipper.Web.Api
+          chmod +x dist/linux-x64/capture/klipper-capture dist/linux-x64/capture/klipper-kms-helper
           (cd dist/linux-x64 && zip -r ../../${{ matrix.archive_name }} .)
 
       - name: Upload artifact

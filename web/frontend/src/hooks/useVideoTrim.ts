@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import { clamp } from '../lib/trim'
 import type { ClipItemDto, TrimClipRequest, TrimClipResultDto } from '../api/contracts'
 
@@ -68,6 +68,22 @@ export function useVideoTrim(clip: ClipItemDto | null, videoRef: RefObject<HTMLV
     setPlaybackSeconds(next)
   }
 
+  // "Itt legyen a kezdés / a vége": a videó pillanatnyi helyét veszi át. A lejátszóból
+  // olvassuk ki, mert a playbackSeconds csak másodpercenként néhányszor frissül.
+  const markStart = useCallback(() => {
+    const now = videoRef.current?.currentTime
+    if (now === undefined) return
+    setPlaybackSeconds(now)
+    setTrimStart(clamp(now, 0, Math.max(0, trimEnd - 0.2)))
+  }, [videoRef, trimEnd])
+
+  const markEnd = useCallback(() => {
+    const now = videoRef.current?.currentTime
+    if (now === undefined) return
+    setPlaybackSeconds(now)
+    setTrimEnd(clamp(now, Math.min(trimDuration, trimStart + 0.2), trimDuration))
+  }, [videoRef, trimStart, trimDuration])
+
   function toggleMiddleCut(enabled: boolean) {
     setMiddleCutEnabled(enabled)
     if (!enabled) return
@@ -127,7 +143,7 @@ export function useVideoTrim(clip: ClipItemDto | null, videoRef: RefObject<HTMLV
     trimPreviewing, playbackSeconds, trimOutputDuration, trimIsValid, timelinePercent,
     setTrimStart, setTrimEnd, setMiddleCutStart, setMiddleCutEnd, setTrimMode, setTrimPreviewing,
     handleVideoMetadataLoaded, handleVideoTimeUpdate, handleStartTrim, seekVideo, toggleMiddleCut,
-    handlePreviewTrim, handleSaveTrim,
+    handlePreviewTrim, handleSaveTrim, markStart, markEnd,
     confirmation, setConfirmation, confirmSaveTrim, error,
   }
 }

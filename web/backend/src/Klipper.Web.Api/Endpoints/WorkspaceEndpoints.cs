@@ -68,6 +68,10 @@ public static class WorkspaceEndpoints
             .WithName("TrimClip")
             .WithOpenApi();
 
+        group.MapPost("/workspace/clips/trim/undo", RevertTrimAsync)
+            .WithName("RevertTrim")
+            .WithOpenApi();
+
         group.MapPost("/workspace/clips/merge/preview", PreviewMergeAsync);
         group.MapPost("/workspace/clips/merge", MergeClipsAsync);
         group.MapGet("/workspace/clips/merge/undo", (ClipMergeWorkflow merge) => merge.UndoStatus() is { } status
@@ -257,6 +261,26 @@ public static class WorkspaceEndpoints
             using var exclusiveOperation = operations.Begin();
             using var operation = presence.TrackOperation();
             var response = await workspaceService.TrimClipAsync(request, lifetime.ApplicationStopping);
+            return Results.Ok(response);
+        }
+        catch (Exception exception)
+        {
+            return ToProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> RevertTrimAsync(
+        RevertTrimRequest request,
+        ClipWorkspaceService workspaceService,
+        ClientPresenceTracker presence,
+        WorkspaceOperationCoordinator operations,
+        IHostApplicationLifetime lifetime)
+    {
+        try
+        {
+            using var exclusiveOperation = operations.Begin();
+            using var operation = presence.TrackOperation();
+            var response = await workspaceService.RevertTrimAsync(request.RelativePath, lifetime.ApplicationStopping);
             return Results.Ok(response);
         }
         catch (Exception exception)

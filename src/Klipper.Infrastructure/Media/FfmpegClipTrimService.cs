@@ -70,7 +70,7 @@ public sealed class FfmpegClipTrimService : IClipTrimService
 
             // Ugyanabban a könyvtárban készült, ezért a sikeres átnevezés
             // atomi: hibás vagy félkész fájl sosem írja felül az eredetit.
-            File.Move(tempPath, request.Clip.FullPath, overwrite: true);
+            await ReplaceSourceAsync(tempPath, request.Clip.FullPath, request.KeepOriginalAtPath);
             // A klip készítési idejét az exportáló a fájl módosítási
             // idejéből égeti a videó metaadatába. A vágás technikai
             // fájlcseréje ezért nem írhatja át ezt az időpontot.
@@ -81,6 +81,56 @@ public sealed class FfmpegClipTrimService : IClipTrimService
         finally
         {
             DeleteIfExists(tempPath);
+        }
+    }
+
+    private static async Task ReplaceSourceAsync(string tempPath, string sourcePath, string? keepOriginalAtPath)
+    {
+        if (string.IsNullOrWhiteSpace(keepOriginalAtPath))
+        {
+            await WhenFreeAsync(sourcePath, () => File.Move(tempPath, sourcePath, overwrite: true));
+            return;
+        }
+
+        // Az eredeti nem vész el: átkerül a megadott helyre, és csak utána lép a
+        // helyére a vágott változat. Meglévő mentést sosem írunk felül.
+        Directory.CreateDirectory(Path.GetDirectoryName(keepOriginalAtPath)
+            ?? throw new InvalidOperationException("Az eredeti fájl mentési helye érvénytelen."));
+        await WhenFreeAsync(sourcePath, () => File.Move(sourcePath, keepOriginalAtPath));
+        try
+        {
+            File.Move(tempPath, sourcePath);
+        }
+        catch
+        {
+            // A klip nem tűnhet el: ha a csere nem sikerül, az eredeti visszakerül.
+            File.Move(keepOriginalAtPath, sourcePath);
+            throw;
+        }
+    }
+
+    // Windows alatt a lejátszó még egy pillanatig foghatja a forrásfájlt, miután a
+    // böngésző elengedte: rövid ideig újrapróbáljuk, mielőtt hibát jeleznénk.
+    private static async Task WhenFreeAsync(string sourcePath, Action move)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                move();
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= 10 || !File.Exists(sourcePath))
+                {
+                    throw new InvalidOperationException(
+                        $"A klip fájlja éppen használatban van, ezért nem cserélhető le. Állítsd meg a videót, és próbáld újra. ({error.Message})",
+                        error);
+                }
+
+                await Task.Delay(200);
+            }
         }
     }
 

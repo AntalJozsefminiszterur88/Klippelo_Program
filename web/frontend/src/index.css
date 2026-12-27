@@ -8,5 +8,6 @@
 @import './styles/library.css';
 @import './styles/merge.css';
 @import './styles/settings.css';
+@import './styles/capture.css';
 @import './styles/responsive.css';
 @import './styles/trim-feedback.css';

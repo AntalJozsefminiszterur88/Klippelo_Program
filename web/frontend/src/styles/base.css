@@ -141,6 +141,26 @@ button {
   gap: 12px;
 }
 
+/* Szinkron gomb: felirat + alatta az automatikus szinkron állapota. */
+.sync-button {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+
+.sync-button small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sync-button.has-error small {
+  color: #ffb1a7;
+}
+
 .topbar-status {
   max-width: 22rem;
   padding: 12px 16px;

@@ -7,7 +7,7 @@ namespace Klipper.Web.Api.Services;
 
 /// <summary>
 /// Leállítja a backendet, amikor az utolsó böngészőfül is bezárult,
-/// kivéve ha OBS módban a háttérben futó szortírozás engedélyezve van.
+/// kivéve ha OBS vagy beépített rögzítő módban a háttérben futás engedélyezve van.
 /// </summary>
 public sealed class IdleShutdownHostedService(
     ClientPresenceTracker presence,
@@ -105,7 +105,9 @@ public sealed class IdleShutdownHostedService(
         try
         {
             var settings = await settingsStore.LoadAsync(cancellationToken);
-            return string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Obs, StringComparison.Ordinal)
+            // OBS módban a szortírozás, beépített módban maga a rögzítés is a
+            // háttérben fut: egyik sem állhat le attól, hogy bezárult a böngészőfül.
+            return ClipSourceModes.HasBackgroundWork(settings.ClipSourceMode)
                 && settings.KeepRunningInBackgroundWhenObs;
         }
         catch

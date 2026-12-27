@@ -50,6 +50,7 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
 
         var folders = Directory.EnumerateDirectories(normalizedCurrent)
             .Select(path => new DirectoryInfo(path))
+            .Where(directory => !IsInternalFolderName(directory.Name))
             .OrderBy(directory => directory.Name, StringComparer.OrdinalIgnoreCase)
             .Select(directory => new FolderEntry(
                 Name: directory.Name,
@@ -84,11 +85,30 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
         var clips = Directory.EnumerateFiles(normalizedRoot, "*", SearchOption.AllDirectories)
             .Select(path => new FileInfo(path))
             .Where(file => SupportedExtensions.Contains(file.Extension))
+            .Where(file => !IsInsideInternalFolder(normalizedRoot, file))
             .OrderBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
             .Select(file => CreateClip(normalizedRoot, file))
             .ToList();
 
         return Task.FromResult<IReadOnlyList<ClipFile>>(clips);
+    }
+
+    // A program saját munkamappái (pl. a beépített rögzítő bejövő mappája) nem
+    // részei a klipkönyvtárnak: a bennük lévő fájl még úton van a helyére.
+    private static bool IsInternalFolderName(string name) =>
+        name.StartsWith(".klipper-", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsInsideInternalFolder(string root, FileInfo file)
+    {
+        var relative = Path.GetRelativePath(root, file.DirectoryName ?? root);
+        if (relative is "." or "")
+        {
+            return false;
+        }
+
+        return relative
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)
+            .Any(IsInternalFolderName);
     }
 
     private static string NormalizeExistingDirectory(string path)

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { cancelExport, clearAnnotation, deleteClip, exportNamedClips, saveAnnotation, syncMetadata, trimClip, updateSettings } from '../api/client'
+import { cancelExport, clearAnnotation, deleteClip, exportNamedClips, revertTrim, saveAnnotation, syncMetadata, trimClip, updateSettings } from '../api/client'
 import type { ExportOperationDto } from '../api/contracts'
 import { formatSeconds } from '../lib/trim'
 
-export function useWorkspaceOperations(onSettingsSaved: () => void) {
+export function useWorkspaceOperations(onSettingsSaved: () => void, onClipAction: () => void = () => {}) {
   const queryClient = useQueryClient()
   const [exportResult, setExportResult] = useState<ExportOperationDto | null>(null)
   const [trimMessage, setTrimMessage] = useState<string | null>(null)
@@ -21,6 +21,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: saveAnnotation,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
@@ -28,6 +29,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: clearAnnotation,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
@@ -35,12 +37,15 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: deleteClip,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
   const syncMetadataMutation = useMutation({
     mutationFn: syncMetadata,
     onSuccess: async () => {
+      // A szerver új tageket is kaphatott közben (pl. egy barát feltöltése után).
+      await queryClient.invalidateQueries({ queryKey: ['tags'] })
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
     },
   })
@@ -65,10 +70,21 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: trimClip,
     onMutate: () => setTrimMessage(null),
     onSuccess: async (result) => {
-      setTrimMessage(`A vágás elkészült. Új hossz: ${formatSeconds(result.outputDurationSeconds)}`)
+      setTrimMessage(`A vágás elkészült. Új hossz: ${formatSeconds(result.outputDurationSeconds)}.${result.canRevert ? ' Az eredeti megmaradt: a „Vágás visszavonása” gombbal visszaállítható.' : ''}`)
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
-  return { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation, syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, trimMessage, exportResult, setExportResult }
+  const revertTrimMutation = useMutation({
+    mutationFn: revertTrim,
+    onMutate: () => setTrimMessage(null),
+    onSuccess: async (result) => {
+      setTrimMessage(`A vágás visszavonva. Az eredeti klip visszaállt (${formatSeconds(result.restoredDurationSeconds)}), a vágott változat a kukába került.`)
+      await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
+    },
+  })
+
+  return { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation, syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, revertTrimMutation, trimMessage, exportResult, setExportResult }
 }

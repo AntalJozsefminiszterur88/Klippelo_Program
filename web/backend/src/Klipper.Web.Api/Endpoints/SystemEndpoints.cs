@@ -16,6 +16,8 @@ public static class SystemEndpoints
         Timeout = TimeSpan.FromSeconds(3),
     };
 
+    private static readonly JsonSerializerOptions CaptureEventJsonOptions = new(JsonSerializerDefaults.Web);
+
     public static RouteGroupBuilder MapSystemEndpoints(this RouteGroupBuilder group)
     {
         group.MapGet("/system/health", () => Results.Ok(new { status = "ok" }))
@@ -97,7 +99,7 @@ public static class SystemEndpoints
                     ? "macos"
                     : "other";
 
-        var keepRunning = string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Obs, StringComparison.Ordinal)
+        var keepRunning = ClipSourceModes.HasBackgroundWork(settings.ClipSourceMode)
             && settings.KeepRunningInBackgroundWhenObs
             && obsSorter.IsActive;
 
@@ -328,6 +330,7 @@ public static class SystemEndpoints
         HttpContext httpContext,
         SourceRootChangeMonitor changeMonitor,
         ClientPresenceTracker presence,
+        BuiltInCaptureHostedService capture,
         CancellationToken cancellationToken)
     {
         httpContext.Response.Headers.CacheControl = "no-cache";
@@ -347,9 +350,31 @@ public static class SystemEndpoints
                 Reason: changeMonitor.LastReason,
                 ChangedAtUtc: changeMonitor.LastChangedAtUtc), cancellationToken);
 
+            // A beépített rögzítő élő állapota ugyanezen a kapcsolaton megy ("capture"
+            // esemény): a böngésző gépenként csak néhány párhuzamos kapcsolatot enged,
+            // egy második eseményfolyam fülenként hamar kimerítené a keretet.
+            DateTimeOffset? lastCaptureUpdate = null;
+            var tick = 0;
+
             while (!cancellationToken.IsCancellationRequested)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+                tick++;
+
+                var captureStatus = capture.GetStatus();
+                if (captureStatus.UpdatedAtUtc != lastCaptureUpdate)
+                {
+                    lastCaptureUpdate = captureStatus.UpdatedAtUtc;
+                    var captureJson = JsonSerializer.Serialize(captureStatus, CaptureEventJsonOptions);
+                    await httpContext.Response.WriteAsync("event: capture\n", cancellationToken);
+                    await httpContext.Response.WriteAsync($"data: {captureJson}\n\n", cancellationToken);
+                    await httpContext.Response.Body.FlushAsync(cancellationToken);
+                }
+
+                if (tick % 2 != 0)
+                {
+                    continue;
+                }
 
                 if (changeMonitor.CurrentRevision == lastSeenRevision)
                 {

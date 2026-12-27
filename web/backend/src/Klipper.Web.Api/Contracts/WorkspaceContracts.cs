@@ -1,3 +1,5 @@
+using Klipper.Core.Models;
+
 namespace Klipper.Web.Api.Contracts;
 
 public sealed record SettingsDto(
@@ -12,7 +14,8 @@ public sealed record SettingsDto(
     string ActiveUploaderProfile = "",
     IReadOnlyList<string>? UploaderProfiles = null,
     bool HasApiSecret = false,
-    string? ApiSecretPreview = null);
+    string? ApiSecretPreview = null,
+    BuiltInCaptureSettings? BuiltInCapture = null);
 
 public sealed record FolderItemDto(
     string Name,
@@ -31,7 +34,9 @@ public sealed record ClipItemDto(
     string ThumbnailUrl,
     int? UploaderTagId,
     int? SubjectTagId,
-    int? SuggestedSubjectTagId = null);
+    int? SuggestedSubjectTagId = null,
+    // Nem null, ha a klipet megvágták és az eredetije még megvan: ennyi volt a vágás előtti hossza.
+    double? TrimOriginalDurationSeconds = null);
 
 public sealed record WorkspaceStateDto(
     SettingsDto Settings,
@@ -62,7 +67,8 @@ public sealed record UpdateSettingsRequest(
     string? ActiveUploaderProfile = null,
     IReadOnlyList<string>? UploaderProfiles = null,
     string? ApiSecret = null,
-    bool? ClearApiSecret = null);
+    bool? ClearApiSecret = null,
+    BuiltInCaptureSettings? BuiltInCapture = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,
@@ -91,7 +97,14 @@ public sealed record TrimClipResultDto(
     string RelativePath,
     double OriginalDurationSeconds,
     double OutputDurationSeconds,
-    long OutputSizeBytes);
+    long OutputSizeBytes,
+    bool CanRevert = false);
+
+public sealed record RevertTrimRequest(string RelativePath);
+
+public sealed record RevertTrimResultDto(
+    string RelativePath,
+    double RestoredDurationSeconds);
 
 public sealed record ExportRequestDto(
     bool ForceLocalExport,

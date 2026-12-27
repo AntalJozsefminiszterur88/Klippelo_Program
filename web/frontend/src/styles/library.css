@@ -40,6 +40,8 @@
 }
 
 .clip-card {
+  /* min-width: 0, különben egy hosszú, szóköz nélküli név kitolja a kártyát a rácsból. */
+  min-width: 0;
   padding: 12px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.03);
@@ -128,10 +130,29 @@
 
 .clip-meta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 12px;
 }
 
+/* A cím legfeljebb két sor; a hosszú név törik, a vége "…"-ra végződik. */
 .clip-meta strong {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.clip-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clip-title-text {
+  overflow-wrap: anywhere;
 }

@@ -1,4 +1,5 @@
 import { clamp, formatSeconds } from '../lib/trim'
+import { clipTitle } from '../lib/games'
 import type { ClipItemDto } from '../api/contracts'
 import type { useVideoTrim } from '../hooks/useVideoTrim'
 
@@ -19,7 +20,7 @@ export function ClipTrimEditor({ clip, trim, isTrimming, busy, onCancel }: ClipT
   return (
     <div className="trim-editor card">
       <div className="trim-editor-header">
-        <div><p className="eyebrow">Vágó</p><h3>{clip.displayName}</h3><p className="muted">A piros részek törlődnek. Az eredeti csak a sikeres feldolgozás végén lesz lecserélve.</p></div>
+        <div><p className="eyebrow">Vágó</p><h3 className="clip-title-text">{clipTitle(clip)}</h3><p className="muted">A piros részek kimaradnak. Az eredeti felvétel 14 napig megmarad, a vágás addig visszavonható.</p></div>
         <div className="trim-duration-summary"><span>Eredeti: {formatSeconds(trimDuration)}</span><strong>Új hossz: {formatSeconds(trimOutputDuration)}</strong></div>
       </div>
       <div className="trim-timeline" aria-label="Vágási idővonal">
@@ -55,8 +56,8 @@ export function ClipTrimEditor({ clip, trim, isTrimming, busy, onCancel }: ClipT
       {error ? <p className="trim-feedback error" role="alert">{error}</p> : null}
       {confirmation ? (
         <div className="trim-confirmation" role="group" aria-label="Vágás megerősítése">
-          <strong>Az eredeti videót lecseréljük a megvágott változatra.</strong>
-          <p>{formatSeconds(trimDuration)} → {formatSeconds(trimOutputDuration)}</p>
+          <strong>A klip helyére a megvágott változat kerül.</strong>
+          <p>{formatSeconds(trimDuration)} → {formatSeconds(trimOutputDuration)}. Az eredeti 14 napig megmarad, a „Vágás visszavonása” gombbal visszaállítható.</p>
           <div className="trim-actions">
             <button className="secondary-button" onClick={() => setConfirmation(null)} disabled={isTrimming}>Vissza a szerkesztéshez</button>
             <button className="primary-button" onClick={() => void confirmSaveTrim()} disabled={busy}>{isTrimming ? 'Videó feldolgozása…' : 'Igen, vágás mentése'}</button>

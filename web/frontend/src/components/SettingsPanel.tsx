@@ -16,16 +16,20 @@ import {
   selectActiveUploaderProfile,
   shutdownApp,
 } from '../api/client'
-import type {
-  ClipSourceMode,
-  SettingsDto,
-  UpdateCheckDto,
-  WorkspaceStateDto,
+import {
+  defaultBuiltInCaptureSettings,
+  type CaptureStatusDto,
+  type ClipSourceMode,
+  type SettingsDto,
+  type UpdateCheckDto,
+  type WorkspaceStateDto,
 } from '../api/contracts'
+import { BuiltInCaptureSettingsForm } from './BuiltInCaptureSettingsForm'
 
 interface SettingsPanelProps {
   settings: SettingsDto
   workspace?: WorkspaceStateDto
+  captureStatus: CaptureStatusDto | null
   isSaving: boolean
   onChange: (settings: SettingsDto) => void
   onCancel: () => void
@@ -50,6 +54,7 @@ function formatPlatformLabel(platform?: string): string {
 export function SettingsPanel({
   settings,
   workspace,
+  captureStatus,
   isSaving,
   onChange,
   onCancel,
@@ -94,7 +99,10 @@ export function SettingsPanel({
   const systemInfo = systemInfoQuery.data
   const profileState = profilesQuery.data
   const isWindows = systemInfo?.platform === 'windows'
-  const mode: ClipSourceMode = settings.clipSourceMode === 'medal' ? 'medal' : 'obs'
+  const isLinux = systemInfo?.platform === 'linux'
+  const mode: ClipSourceMode =
+    settings.clipSourceMode === 'medal' ? 'medal' : settings.clipSourceMode === 'builtin' ? 'builtin' : 'obs'
+  const builtInCapture = { ...defaultBuiltInCaptureSettings, ...(settings.builtInCapture ?? {}) }
 
   function update<K extends keyof SettingsDto>(key: K, value: SettingsDto[K]) {
     onChange({ ...settings, [key]: value })
@@ -522,6 +530,14 @@ export function SettingsPanel({
                   <strong>Medal.tv</strong>
                   <small>Medal klipmappa + opcionális clips.json címimport</small>
                 </button>
+                <button
+                  type="button"
+                  className={`mode-option${mode === 'builtin' ? ' is-active' : ''}`}
+                  onClick={() => handleModeChange('builtin')}
+                >
+                  <strong>Beépített rögzítő</strong>
+                  <small>A program maga rögzít, OBS nélkül — ugyanazzal a szortírozóval</small>
+                </button>
               </div>
             </div>
 
@@ -576,6 +592,46 @@ export function SettingsPanel({
                   />
                   <span>Fusson a háttérben és induljon el automatikusan gépinduláskor (OBS módban)</span>
                 </label>
+              </>
+            ) : mode === 'builtin' ? (
+              <>
+                <label className="field">
+                  <span>Klipek gyökérmappa (ide kerülnek a játékok mappái)</span>
+                  <div className="field-input-row">
+                    <input
+                      value={settings.sourceRootPath}
+                      onChange={(event) => update('sourceRootPath', event.target.value)}
+                      placeholder={rootPlaceholder}
+                    />
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={pickingField !== null}
+                      onClick={() => void handlePickFolder('sourceRootPath')}
+                    >
+                      Tallózás
+                    </button>
+                  </div>
+                  <small className="field-hint">
+                    A rögzítő ide ment, a szortírozó pedig az éppen futó játék mappájába rendezi a klipet — külön OBS kimeneti mappa nem kell.
+                  </small>
+                </label>
+
+                <label className="checkbox-field">
+                  <input
+                    type="checkbox"
+                    checked={settings.keepRunningInBackgroundWhenObs}
+                    onChange={(event) => update('keepRunningInBackgroundWhenObs', event.target.checked)}
+                  />
+                  <span>Fusson a háttérben és induljon el automatikusan gépinduláskor (a rögzítéssel együtt)</span>
+                </label>
+
+                <BuiltInCaptureSettingsForm
+                  value={builtInCapture}
+                  status={captureStatus}
+                  isLinux={isLinux}
+                  onChange={(next) => update('builtInCapture', next)}
+                />
               </>
             ) : (
               <>
@@ -700,7 +756,7 @@ export function SettingsPanel({
 
           <aside className="settings-summary">
             <div className="settings-card-panel">
-              <h3>{mode === 'obs' ? 'Rendszer és szortírozó' : 'Rendszer'}</h3>
+              <h3>{mode === 'obs' ? 'Rendszer és szortírozó' : mode === 'builtin' ? 'Rendszer, rögzítő és szortírozó' : 'Rendszer'}</h3>
               <div className="info-card">
                 <span>Felismert rendszer</span>
                 <strong>
@@ -709,10 +765,39 @@ export function SettingsPanel({
                     : 'Betöltés…'}
                 </strong>
               </div>
-              {mode === 'obs' ? (
+              {mode === 'builtin' ? (
+                <div className="info-card">
+                  <span>Beépített rögzítő</span>
+                  <span className={`status-pill ${captureStatus?.state === 'capturing' ? 'is-online' : 'is-offline'}`}>
+                    {!captureStatus || !captureStatus.modeEnabled
+                      ? 'Mentés után indul'
+                      : captureStatus.state === 'capturing'
+                        ? `Rögzít (${captureStatus.fps.toFixed(0)} FPS)`
+                        : captureStatus.state === 'starting'
+                          ? 'Indul…'
+                          : captureStatus.state === 'missing'
+                            ? 'Nincs telepítve'
+                            : captureStatus.state === 'error'
+                              ? 'Hiba'
+                              : 'Leállítva'}
+                  </span>
+                  {captureStatus?.state === 'capturing' ? (
+                    <small className="settings-feedback">
+                      {captureStatus.width}×{captureStatus.height} • {captureStatus.encoder} • {captureStatus.videoBackend}
+                    </small>
+                  ) : null}
+                  {captureStatus?.engineVersion ? (
+                    <small className="settings-feedback">Motor: klipper-capture {captureStatus.engineVersion}</small>
+                  ) : null}
+                  {captureStatus?.error ? (
+                    <small className="settings-feedback is-error">{captureStatus.error}</small>
+                  ) : null}
+                </div>
+              ) : null}
+              {mode !== 'medal' ? (
                 <>
                   <div className="info-card">
-                    <span>OBS szortírozó állapota</span>
+                    <span>{mode === 'obs' ? 'OBS szortírozó állapota' : 'Klipszortírozó állapota'}</span>
                     <span className={`status-pill ${systemInfo?.obsSorter.isRunning ? 'is-online' : 'is-offline'}`}>
                       {systemInfo?.obsSorter.isRunning
                         ? `Aktív (${systemInfo.obsSorter.loadedGamesCount} játék felismerő)`
@@ -738,6 +823,7 @@ export function SettingsPanel({
                       <small className="settings-feedback is-error">{systemInfo.autostartError}</small>
                     ) : null}
                   </div>
+                  {mode === 'obs' ? (
                   <div className="info-card">
                     <span>OBS hang- és Replay figyelő</span>
                     {(() => {
@@ -794,6 +880,7 @@ export function SettingsPanel({
                       )
                     })()}
                   </div>
+                  ) : null}
                 </>
               ) : null}
               {systemInfo?.micResumeGuard?.isSupported ? (
@@ -881,11 +968,13 @@ export function SettingsPanel({
               {updateError ? <p className="settings-feedback is-error">{updateError}</p> : null}
             </div>
 
-            {mode === 'obs' ? (
+            {mode !== 'medal' ? (
               <div className="settings-card-panel">
                 <h3>Háttérfolyamat</h3>
                 <p className="settings-feedback">
-                  Ha OBS módban a háttérben fut a program, innen bármikor leállíthatod a szervert és a szortírozót.
+                  {mode === 'builtin'
+                    ? 'Ha a program a háttérben fut, innen bármikor leállíthatod a szervert, a rögzítőt és a szortírozót.'
+                    : 'Ha OBS módban a háttérben fut a program, innen bármikor leállíthatod a szervert és a szortírozót.'}
                 </p>
                 <div className="settings-button-row">
                   <button

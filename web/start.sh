@@ -13,6 +13,8 @@ BACKEND_DLL="$SCRIPT_DIR/backend/src/Klipper.Web.Api/bin/Debug/net8.0/Klipper.We
 BACKEND_SOLUTION="$SCRIPT_DIR/Klipper.Web.sln"
 SHARED_SRC_DIR="$SCRIPT_DIR/../src"
 WWWROOT_DIR="$SCRIPT_DIR/backend/src/Klipper.Web.Api/wwwroot"
+CAPTURE_SRC_DIR="$SCRIPT_DIR/../capture"
+CAPTURE_STAMP="$CAPTURE_SRC_DIR/build/.klipper-build-attempt"
 DEFAULT_HOST="${KLIPPER_WEB_HOST:-127.0.0.1}"
 DEFAULT_PORT="${KLIPPER_WEB_PORT:-5188}"
 MAX_PORT_SCAN="${KLIPPER_WEB_PORT_SCAN_LIMIT:-20}"
@@ -66,6 +68,10 @@ fi
 if backend_build_required; then
   echo "Backend build fut..."
   dotnet build "$BACKEND_SOLUTION"
+fi
+
+if capture_build_required; then
+  build_capture_engine
 fi
 
 PORT_RESULT=""

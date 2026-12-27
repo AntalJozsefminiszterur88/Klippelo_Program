@@ -74,6 +74,99 @@
   color: #fff;
 }
 
+/* Keresőmezős legördülő lista (SearchableSelect). */
+.searchable-select {
+  position: relative;
+}
+
+.searchable-select::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text-soft);
+  border-bottom: 2px solid var(--text-soft);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.searchable-select.is-open::after {
+  transform: translateY(-30%) rotate(225deg);
+}
+
+.searchable-select input {
+  width: 100%;
+  padding: 12px 38px 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 15px;
+  outline: none;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s;
+}
+
+.searchable-select.is-open input {
+  cursor: text;
+}
+
+.searchable-select input:focus {
+  border-color: rgba(102, 211, 158, 0.75);
+  box-shadow: none;
+}
+
+.searchable-select input::placeholder {
+  color: var(--text-muted);
+}
+
+/* A lista a <body>-ba kerül, rögzített helyre: így egyik kártya széle sem vágja le. */
+.searchable-list {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #14201f;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  color-scheme: dark;
+}
+
+.searchable-option,
+.searchable-empty {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.searchable-option {
+  overflow: hidden;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchable-option.is-active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.searchable-option.is-selected {
+  color: #daf7ea;
+  font-weight: 700;
+}
+
+.searchable-option.is-clear,
+.searchable-empty {
+  color: var(--text-muted);
+}
+
 .clip-name-row {
   display: flex;
   gap: 8px;

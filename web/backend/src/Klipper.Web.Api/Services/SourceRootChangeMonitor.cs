@@ -81,7 +81,30 @@ public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : I
 
     private void HandleFileSystemChange(object sender, FileSystemEventArgs eventArgs)
     {
+        // A beépített rögzítő a klipgyökér rejtett ".klipper-incoming" mappájába ír
+        // (felvétel közben folyamatosan): az nem a könyvtár tartalma, a felületnek
+        // nem kell miatta frissülnie. A kész klip úgyis a játékmappába kerül.
+        if (IsInsideInternalFolder(eventArgs.FullPath))
+        {
+            return;
+        }
+
         MarkContentChanged(eventArgs.FullPath);
+    }
+
+    private static bool IsInsideInternalFolder(string fullPath)
+    {
+        foreach (var segment in fullPath.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (segment.StartsWith(".klipper-", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void DisposeWatcherLocked()

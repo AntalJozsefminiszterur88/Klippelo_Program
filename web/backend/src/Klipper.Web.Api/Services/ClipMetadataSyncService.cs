@@ -14,7 +14,24 @@ public sealed class ClipMetadataSyncService(
     ClipCatalog catalog,
     SourceRootChangeMonitor changeMonitor)
 {
+    // A szinkron magától is fut (induláskor, minden művelet után, időzítve), ezért
+    // egyszerre csak egy mehet: két párhuzamos futás ugyanazokat a klipeket írná.
+    private static readonly SemaphoreSlim SyncGate = new(1, 1);
+
     public async Task SyncMetadataAsync(CancellationToken cancellationToken = default)
+    {
+        await SyncGate.WaitAsync(cancellationToken);
+        try
+        {
+            await SyncMetadataCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            SyncGate.Release();
+        }
+    }
+
+    private async Task SyncMetadataCoreAsync(CancellationToken cancellationToken)
     {
         var settings = await settingsStore.LoadAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(settings.ServerUrl))
@@ -22,6 +39,7 @@ public sealed class ClipMetadataSyncService(
             return;
         }
 
+        var changed = false;
         var activeRoot = settings.GetActiveSourceRootPath();
         var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
         var remoteMetadata = await serverHashService.GetUploadedMetadataAsync(settings.ServerUrl, cancellationToken);
@@ -64,10 +82,16 @@ public sealed class ClipMetadataSyncService(
                     subjectTagId);
 
                 await annotationStore.SaveAsync(activeRoot, newAnnotation, cancellationToken);
+                changed = true;
             }
         }
 
-        changeMonitor.MarkChanged("metadata-synced");
+        // Csak akkor szólunk a felületnek, ha tényleg változott valami: az automatikus
+        // szinkron különben minden futáskor fölöslegesen újratöltetné a könyvtárat.
+        if (changed)
+        {
+            changeMonitor.MarkChanged("metadata-synced");
+        }
     }
 
     private static readonly HashSet<string> HungarianNames = new(StringComparer.OrdinalIgnoreCase)
