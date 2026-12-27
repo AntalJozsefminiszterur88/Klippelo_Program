@@ -45,7 +45,7 @@ public sealed class UploaderProfileService(
 
         await settingsStore.SaveAsync(updated, cancellationToken);
 
-        var (_, warning) = await serverTagService.EnsureTagAsync(updated.ServerUrl, name, cancellationToken);
+        var (_, warning) = await serverTagService.EnsureTagAsync(updated.ServerUrl, name, isUploader: true, cancellationToken);
         return await BuildStateAsync(updated, warning, cancellationToken);
     }
 
@@ -77,7 +77,7 @@ public sealed class UploaderProfileService(
         }).Normalized();
 
         await settingsStore.SaveAsync(updated, cancellationToken);
-        var (_, warning) = await serverTagService.EnsureTagAsync(updated.ServerUrl, name, cancellationToken);
+        var (_, warning) = await serverTagService.EnsureTagAsync(updated.ServerUrl, name, isUploader: true, cancellationToken);
         return await BuildStateAsync(updated, warning, cancellationToken);
     }
 
@@ -146,7 +146,7 @@ public sealed class UploaderProfileService(
 
         foreach (var serverTag in serverTags.OrderByDescending(tag => tag.UsageCount))
         {
-            if (KnownUploaderNames.Contains(serverTag.Name.Trim()))
+            if (serverTag.IsUploader || KnownUploaderNames.Contains(serverTag.Name.Trim()))
             {
                 AddCandidate(serverTag.Name);
             }
