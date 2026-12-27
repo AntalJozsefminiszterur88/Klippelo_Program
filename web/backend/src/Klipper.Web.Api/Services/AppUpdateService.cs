@@ -44,7 +44,7 @@ public sealed class AppUpdateService(
                 continue;
             }
 
-            var current = new DirectoryInfo(Path.GetFullPath(start));
+            var current = new DirectoryInfo(ResolveCanonicalPath(start));
             while (current is not null)
             {
                 var hasGit = Directory.Exists(Path.Combine(current.FullName, ".git"));
@@ -59,6 +59,45 @@ public sealed class AppUpdateService(
         }
 
         return ("release", null);
+    }
+
+    public static string ResolveCanonicalPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        try
+        {
+            var root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root))
+            {
+                return full;
+            }
+
+            var relative = full[root.Length..];
+            var segments = relative.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            var current = root;
+            foreach (var segment in segments)
+            {
+                var candidate = Path.Combine(current, segment);
+                if (Directory.Exists(candidate))
+                {
+                    var target = Directory.ResolveLinkTarget(candidate, returnFinalTarget: true);
+                    current = target is not null ? Path.GetFullPath(target.FullName) : candidate;
+                }
+                else
+                {
+                    current = candidate;
+                }
+            }
+
+            return current;
+        }
+        catch
+        {
+            return full;
+        }
     }
 
     public async Task<UpdateCheckDto> CheckForUpdateAsync(CancellationToken cancellationToken = default)
@@ -101,6 +140,8 @@ public sealed class AppUpdateService(
 
     private async Task<UpdateCheckDto> CheckGitUpdateAsync(string repoRoot, CancellationToken cancellationToken)
     {
+        var branch = (await RunProcessAsync("git", ["rev-parse", "--abbrev-ref", "HEAD"], repoRoot, cancellationToken)).Trim();
+        var isOnMain = string.Equals(branch, "main", StringComparison.Ordinal);
         var localSha = (await RunProcessAsync("git", ["rev-parse", "--short", "HEAD"], repoRoot, cancellationToken)).Trim();
         var statusOutput = await RunProcessAsync("git", ["status", "--porcelain"], repoRoot, cancellationToken);
         var isDirty = !string.IsNullOrWhiteSpace(statusOutput);
@@ -117,23 +158,39 @@ public sealed class AppUpdateService(
                 Summary: "Nem sikerült elérni a GitHubot a frissítés ellenőrzéséhez.",
                 ReleaseUrl: $"https://github.com/{RepoOwner}/{RepoName}",
                 AssetName: null,
-                Warning: string.IsNullOrWhiteSpace(fetch.Error) ? "Hálózati vagy git hiba." : fetch.Error.Trim());
+                Warning: FormatProcessFailure("git", fetch.Output, fetch.Error));
         }
 
         var remoteSha = (await RunProcessAsync("git", ["rev-parse", "--short", "origin/main"], repoRoot, cancellationToken)).Trim();
         var behindRaw = (await RunProcessAsync("git", ["rev-list", "--count", "HEAD..origin/main"], repoRoot, cancellationToken)).Trim();
         _ = int.TryParse(behindRaw, out var behindCount);
+        var aheadRaw = (await RunProcessAsync("git", ["rev-list", "--count", "origin/main..HEAD"], repoRoot, cancellationToken)).Trim();
+        _ = int.TryParse(aheadRaw, out var aheadCount);
 
         var latestMessage = behindCount > 0
             ? (await RunProcessAsync("git", ["log", "-1", "--pretty=%s", "origin/main"], repoRoot, cancellationToken)).Trim()
             : string.Empty;
 
-        var warning = isDirty
-            ? "Helyi, még nem commitolt módosítások vannak a repóban; az automatikus frissítéshez tiszta munkakönyvtár kell."
-            : null;
+        var warnings = new List<string>();
+        if (!isOnMain)
+        {
+            warnings.Add($"Jelenleg a(z) „{branch}” ágon vagy; az automatikus frissítés csak a main ágon érhető el.");
+        }
+
+        if (isDirty)
+        {
+            warnings.Add("Helyi, még nem commitolt módosítások vannak a repóban; az automatikus frissítéshez tiszta munkakönyvtár kell.");
+        }
+
+        if (isOnMain && aheadCount > 0 && behindCount > 0)
+        {
+            warnings.Add($"A helyi main ágon {aheadCount} eltérő commit van; az automatikus fast-forward frissítéshez előbb rendezd a git állapotot.");
+        }
+
+        var warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
 
         var summary = behindCount == 0
-            ? $"Naprakész (git main @ {localSha})."
+            ? $"Naprakész (git {branch} @ {localSha})."
             : $"{behindCount} új commit érhető el ({localSha} -> {remoteSha}): {latestMessage}";
 
         return new UpdateCheckDto(
@@ -141,7 +198,7 @@ public sealed class AppUpdateService(
             CurrentVersion: $"{GetCurrentVersion()} ({localSha})",
             LatestVersion: $"{remoteSha} (+{behindCount})",
             UpdateAvailable: behindCount > 0,
-            CanApply: behindCount > 0 && !isDirty,
+            CanApply: behindCount > 0 && isOnMain && !isDirty && aheadCount == 0,
             Summary: summary,
             ReleaseUrl: $"https://github.com/{RepoOwner}/{RepoName}",
             AssetName: "git origin/main",
@@ -199,6 +256,13 @@ public sealed class AppUpdateService(
         string currentBaseUrl,
         CancellationToken cancellationToken)
     {
+        var branch = (await RunProcessAsync("git", ["rev-parse", "--abbrev-ref", "HEAD"], repoRoot, cancellationToken)).Trim();
+        if (!string.Equals(branch, "main", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Jelenleg a(z) „{branch}” ágon vagy; az automatikus frissítés csak a main ágon érhető el.");
+        }
+
         var dirty = await RunProcessAsync("git", ["status", "--porcelain"], repoRoot, cancellationToken);
         if (!string.IsNullOrWhiteSpace(dirty))
         {
@@ -206,17 +270,73 @@ public sealed class AppUpdateService(
                 "A repóban nem commitolt változások vannak. Előbb commitold vagy tedd félre őket a frissítés előtt.");
         }
 
-        await RunProcessAsync("git", ["pull", "--ff-only", "origin", "main"], repoRoot, cancellationToken);
+        var previousSha = (await RunProcessAsync("git", ["rev-parse", "HEAD"], repoRoot, cancellationToken)).Trim();
+        await RunProcessAsync("git", ["fetch", "origin", "main"], repoRoot, cancellationToken);
 
-        var frontendDir = Path.Combine(repoRoot, "web", "frontend");
-        var npmCmd = OperatingSystem.IsWindows() ? "npm.cmd" : "npm";
-        if (!Directory.Exists(Path.Combine(frontendDir, "node_modules")))
+        var aheadRaw = (await RunProcessAsync("git", ["rev-list", "--count", "origin/main..HEAD"], repoRoot, cancellationToken)).Trim();
+        _ = int.TryParse(aheadRaw, out var aheadCount);
+        if (aheadCount > 0)
         {
-            await RunProcessAsync(npmCmd, ["install"], frontendDir, cancellationToken);
+            throw new InvalidOperationException(
+                $"A helyi main ágon {aheadCount} eltérő commit van; az automatikus fast-forward frissítéshez előbb rendezd a git állapotot.");
         }
 
-        await RunProcessAsync(npmCmd, ["run", "build"], frontendDir, cancellationToken);
-        await RunProcessAsync("dotnet", ["build", Path.Combine(repoRoot, "web", "Klipper.Web.sln")], repoRoot, cancellationToken);
+        await RunProcessAsync("git", ["pull", "--ff-only", "origin", "main"], repoRoot, cancellationToken);
+
+        try
+        {
+            // Előzetes backend fordítás egy ideiglenes kimeneti mappába: ellenőrzi a kódot
+            // anélkül, hogy hozzáérne a futó szerver által zárolt bin/Debug/net8.0/ fájlokhoz.
+            var projectPath = Path.Combine(repoRoot, "web", "backend", "src", "Klipper.Web.Api", "Klipper.Web.Api.csproj");
+            var stagingOut = Path.Combine(Path.GetTempPath(), "klipper-preflight", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stagingOut);
+            try
+            {
+                await RunProcessAsync(
+                    "dotnet",
+                    ["build", projectPath, "--nologo", "-p:UseAppHost=false", "-o", stagingOut],
+                    repoRoot,
+                    cancellationToken);
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(stagingOut))
+                    {
+                        Directory.Delete(stagingOut, recursive: true);
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            var frontendDir = Path.Combine(repoRoot, "web", "frontend");
+            var npmCmd = OperatingSystem.IsWindows() ? "npm.cmd" : "npm";
+            var changedFrontendDeps = await TryRunProcessAsync(
+                "git",
+                ["diff", "--name-only", $"{previousSha}..HEAD", "--", "web/frontend/package.json", "web/frontend/package-lock.json"],
+                repoRoot,
+                cancellationToken);
+            var needsInstall = !Directory.Exists(Path.Combine(frontendDir, "node_modules"))
+                || (changedFrontendDeps.Success && !string.IsNullOrWhiteSpace(changedFrontendDeps.Output));
+
+            if (needsInstall)
+            {
+                var installCmd = File.Exists(Path.Combine(frontendDir, "package-lock.json")) ? "ci" : "install";
+                await RunProcessAsync(npmCmd, [installCmd], frontendDir, cancellationToken);
+            }
+
+            await RunProcessAsync(npmCmd, ["run", "build"], frontendDir, cancellationToken);
+        }
+        catch
+        {
+            // Ha a fordítás sikertelen volt a pull után, visszaállítjuk a HEAD-et, hogy a
+            // következő ellenőrzés továbbra is felajánlja a frissítést.
+            await TryRunProcessAsync("git", ["reset", "--hard", previousSha], repoRoot, CancellationToken.None);
+            throw;
+        }
 
         LaunchGitRestartHelper(repoRoot, currentBaseUrl);
         ScheduleShutdown();
@@ -224,7 +344,7 @@ public sealed class AppUpdateService(
         return new UpdateApplyDto(
             Started: true,
             Restarting: true,
-            Message: "A frissítés és az újrafordítás kész. A szerver újraindul…");
+            Message: "A frissítés letöltve és ellenőrizve. A szerver újrafordul és újraindul…");
     }
 
     private async Task<UpdateApplyDto> ApplyReleaseUpdateAsync(
@@ -289,41 +409,87 @@ public sealed class AppUpdateService(
         return nested ?? stagingDir;
     }
 
+    public static string BuildWindowsGitRestartScript(
+        int pid,
+        string repoRoot,
+        string solutionPath,
+        string projectPath,
+        string baseUrl,
+        string scriptPath,
+        string logPath)
+    {
+        return new StringBuilder()
+            .AppendLine($"$targetPid = {pid}")
+            .AppendLine("$deadline = (Get-Date).AddSeconds(30)")
+            .AppendLine("while ((Get-Process -Id $targetPid -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 250 }")
+            .AppendLine("Start-Sleep -Milliseconds 400")
+            .AppendLine("try {")
+            .AppendLine($"    Set-Location -LiteralPath '{EscapeSingleQuotes(repoRoot)}'")
+            .AppendLine($"    $buildOutput = & dotnet build '{EscapeSingleQuotes(solutionPath)}' --nologo 2>&1")
+            .AppendLine("    $buildExit = $LASTEXITCODE")
+            .AppendLine($"    $buildOutput | Out-File -LiteralPath '{EscapeSingleQuotes(logPath)}' -Encoding utf8")
+            .AppendLine("    if ($buildExit -ne 0) { exit $buildExit }")
+            .AppendLine($"    $env:ASPNETCORE_URLS = '{EscapeSingleQuotes(baseUrl)}'")
+            .AppendLine("    if (-not $env:ASPNETCORE_ENVIRONMENT) { $env:ASPNETCORE_ENVIRONMENT = 'Development' }")
+            .AppendLine("    $env:WebUi__OpenBrowserOnStartup = 'false'")
+            .AppendLine($"    Start-Process -FilePath 'dotnet' -ArgumentList @('run','--no-build','--no-launch-profile','--project','\"{EscapeSingleQuotes(projectPath)}\"') -WorkingDirectory '{EscapeSingleQuotes(repoRoot)}' -WindowStyle Hidden")
+            .AppendLine("} finally {")
+            .AppendLine($"    Remove-Item -LiteralPath '{EscapeSingleQuotes(scriptPath)}' -Force -ErrorAction SilentlyContinue")
+            .AppendLine("}")
+            .ToString();
+    }
+
+    public static string BuildLinuxGitRestartScript(
+        int pid,
+        string repoRoot,
+        string solutionPath,
+        string projectPath,
+        string baseUrl,
+        string scriptPath,
+        string logPath)
+    {
+        var sh = $$"""
+            #!/usr/bin/env bash
+            trap '' HUP
+            for _ in $(seq 1 120); do
+              kill -0 {{pid}} 2>/dev/null || break
+              sleep 0.25
+            done
+            cd {{BashQuote(repoRoot)}} || { rm -f {{BashQuote(scriptPath)}}; exit 1; }
+            if ! dotnet build {{BashQuote(solutionPath)}} --nologo >{{BashQuote(logPath)}} 2>&1; then
+              rm -f {{BashQuote(scriptPath)}}
+              exit 1
+            fi
+            export ASPNETCORE_URLS={{BashQuote(baseUrl)}}
+            export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
+            export WebUi__OpenBrowserOnStartup=false
+            nohup dotnet run --no-build --no-launch-profile --project {{BashQuote(projectPath)}} >>{{BashQuote(logPath)}} 2>&1 </dev/null &
+            rm -f {{BashQuote(scriptPath)}}
+            """;
+        return sh.Replace("\r\n", "\n");
+    }
+
     private void LaunchGitRestartHelper(string repoRoot, string baseUrl)
     {
         var pid = Environment.ProcessId;
+        var solutionPath = Path.Combine(repoRoot, "web", "Klipper.Web.sln");
         var projectPath = Path.Combine(repoRoot, "web", "backend", "src", "Klipper.Web.Api", "Klipper.Web.Api.csproj");
         var tempRoot = Path.Combine(Path.GetTempPath(), "klipper-restart");
         Directory.CreateDirectory(tempRoot);
+        var logPath = Path.Combine(tempRoot, "last-restart.log");
 
         if (OperatingSystem.IsWindows())
         {
             var scriptPath = Path.Combine(tempRoot, $"restart-{pid}.ps1");
-            var script = new StringBuilder()
-                .AppendLine($"$targetPid = {pid}")
-                .AppendLine("while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }")
-                .AppendLine($"$env:ASPNETCORE_URLS = '{EscapeSingleQuotes(baseUrl)}'")
-                .AppendLine("$env:WebUi__OpenBrowserOnStartup = 'false'")
-                .AppendLine($"Set-Location -LiteralPath '{EscapeSingleQuotes(repoRoot)}'")
-                .AppendLine($"Start-Process -FilePath 'dotnet' -ArgumentList @('run','--no-build','--no-launch-profile','--project','{EscapeSingleQuotes(projectPath)}') -WindowStyle Hidden")
-                .AppendLine($"Remove-Item -LiteralPath '{EscapeSingleQuotes(scriptPath)}' -Force -ErrorAction SilentlyContinue")
-                .ToString();
+            var script = BuildWindowsGitRestartScript(pid, repoRoot, solutionPath, projectPath, baseUrl, scriptPath, logPath);
             File.WriteAllText(scriptPath, script, Encoding.UTF8);
             StartDetached("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath]);
             return;
         }
 
         var shPath = Path.Combine(tempRoot, $"restart-{pid}.sh");
-        var sh = $"""
-            #!/usr/bin/env bash
-            while kill -0 {pid} 2>/dev/null; do sleep 0.25; done
-            export ASPNETCORE_URLS={BashQuote(baseUrl)}
-            export WebUi__OpenBrowserOnStartup=false
-            cd {BashQuote(repoRoot)}
-            nohup dotnet run --no-build --no-launch-profile --project {BashQuote(projectPath)} >/dev/null 2>&1 &
-            rm -f {BashQuote(shPath)}
-            """;
-        File.WriteAllText(shPath, sh.Replace("\r\n", "\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        var sh = BuildLinuxGitRestartScript(pid, repoRoot, solutionPath, projectPath, baseUrl, shPath, logPath);
+        File.WriteAllText(shPath, sh, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         StartDetached("bash", [shPath]);
     }
 
@@ -514,7 +680,54 @@ public sealed class AppUpdateService(
         return dash > 0 ? trimmed[..dash] : trimmed;
     }
 
-    private static async Task<string> RunProcessAsync(
+    public static string FormatProcessFailure(string fileName, string stdout, string stderr)
+    {
+        static string[] SplitLines(string? text) =>
+            string.IsNullOrWhiteSpace(text)
+                ? []
+                : text.Split(["\r\n", "\n", "\r"], StringSplitOptions.RemoveEmptyEntries)
+                    .Select(line => line.Trim())
+                    .Where(line => line.Length > 0)
+                    .ToArray();
+
+        static bool IsErrorLine(string line) =>
+            line.Contains(": error ", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("error TS", StringComparison.OrdinalIgnoreCase)
+            || line.StartsWith("fatal:", StringComparison.OrdinalIgnoreCase)
+            || line.StartsWith("error:", StringComparison.OrdinalIgnoreCase)
+            || (line.Contains("MSB", StringComparison.OrdinalIgnoreCase) && line.Contains("error", StringComparison.OrdinalIgnoreCase));
+
+        static string CapMessage(string text)
+        {
+            const int maxLength = 400;
+            return text.Length <= maxLength ? text : $"{text[..(maxLength - 1)]}…";
+        }
+
+        var stderrLines = SplitLines(stderr);
+        var stdoutLines = SplitLines(stdout);
+
+        var errorLines = stderrLines.Concat(stdoutLines)
+            .Where(IsErrorLine)
+            .Distinct(StringComparer.Ordinal)
+            .Take(3)
+            .ToArray();
+
+        if (errorLines.Length > 0)
+        {
+            return CapMessage(string.Join(" | ", errorLines));
+        }
+
+        var fallbackLines = stderrLines.Length > 0 ? stderrLines : stdoutLines;
+        if (fallbackLines.Length > 0)
+        {
+            var tail = fallbackLines.TakeLast(3);
+            return CapMessage(string.Join(" | ", tail));
+        }
+
+        return $"A(z) {fileName} parancs hibával tért vissza.";
+    }
+
+    private async Task<string> RunProcessAsync(
         string fileName,
         IReadOnlyList<string> args,
         string workingDirectory,
@@ -523,16 +736,21 @@ public sealed class AppUpdateService(
         var result = await TryRunProcessAsync(fileName, args, workingDirectory, cancellationToken);
         if (!result.Success)
         {
-            throw new InvalidOperationException(
-                string.IsNullOrWhiteSpace(result.Error)
-                    ? $"A(z) {fileName} parancs hibával tért vissza."
-                    : result.Error.Trim());
+            logger.LogWarning(
+                "A frissítési parancs hibával tért vissza: {FileName} {Args} (cwd: {Cwd}, exit: {ExitCode}). Stderr: {Stderr} Stdout: {Stdout}",
+                fileName,
+                string.Join(' ', args),
+                workingDirectory,
+                result.ExitCode,
+                result.Error,
+                result.Output);
+            throw new InvalidOperationException(FormatProcessFailure(fileName, result.Output, result.Error));
         }
 
         return result.Output;
     }
 
-    private static async Task<(bool Success, string Output, string Error)> TryRunProcessAsync(
+    private static async Task<(bool Success, int ExitCode, string Output, string Error)> TryRunProcessAsync(
         string fileName,
         IReadOnlyList<string> args,
         string workingDirectory,
@@ -557,7 +775,7 @@ public sealed class AppUpdateService(
             using var process = Process.Start(startInfo);
             if (process is null)
             {
-                return (false, string.Empty, $"Nem indítható: {fileName}");
+                return (false, -1, string.Empty, $"Nem indítható: {fileName}");
             }
 
             var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
@@ -566,11 +784,11 @@ public sealed class AppUpdateService(
 
             var output = await outputTask;
             var error = await errorTask;
-            return (process.ExitCode == 0, output, error);
+            return (process.ExitCode == 0, process.ExitCode, output, error);
         }
         catch (Exception error)
         {
-            return (false, string.Empty, error.Message);
+            return (false, -1, string.Empty, error.Message);
         }
     }
 

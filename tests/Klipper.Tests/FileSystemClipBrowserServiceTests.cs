@@ -77,6 +77,33 @@ public sealed class FileSystemClipBrowserServiceTests
         }
     }
 
+    [Fact]
+    public async Task GetAllClipsAsync_ExcludesInternalKlipperFolders()
+    {
+        var rootPath = CreateTempDirectory();
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(rootPath, "Valorant"));
+            Directory.CreateDirectory(Path.Combine(rootPath, ".klipper-incoming"));
+            Directory.CreateDirectory(Path.Combine(rootPath, "Valorant", ".klipper-trim-backup"));
+
+            await File.WriteAllTextAsync(Path.Combine(rootPath, "Valorant", "ace.mp4"), "video");
+            await File.WriteAllTextAsync(Path.Combine(rootPath, ".klipper-incoming", "temp.mp4"), "video");
+            await File.WriteAllTextAsync(Path.Combine(rootPath, "Valorant", ".klipper-trim-backup", "orig.mp4"), "video");
+
+            var service = new FileSystemClipBrowserService();
+            var allClips = await service.GetAllClipsAsync(rootPath);
+
+            Assert.Single(allClips);
+            Assert.Equal("ace.mp4", allClips[0].FileName);
+        }
+        finally
+        {
+            Directory.Delete(rootPath, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "klipper-tests", Guid.NewGuid().ToString("N"));

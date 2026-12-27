@@ -6,6 +6,12 @@ namespace Klipper.Web.Api.Services;
 
 public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : IDisposable
 {
+    private static readonly char[] DirectorySeparators =
+    [
+        Path.DirectorySeparatorChar,
+        Path.AltDirectorySeparatorChar
+    ];
+
     private readonly object gate = new();
     private FileSystemWatcher? watcher;
     private long revision = 1;
@@ -94,9 +100,7 @@ public sealed class SourceRootChangeMonitor(IAppSettingsStore settingsStore) : I
 
     private static bool IsInsideInternalFolder(string fullPath)
     {
-        foreach (var segment in fullPath.Split(
-            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
-            StringSplitOptions.RemoveEmptyEntries))
+        foreach (var segment in fullPath.Split(DirectorySeparators, StringSplitOptions.RemoveEmptyEntries))
         {
             if (segment.StartsWith(".klipper-", StringComparison.OrdinalIgnoreCase))
             {

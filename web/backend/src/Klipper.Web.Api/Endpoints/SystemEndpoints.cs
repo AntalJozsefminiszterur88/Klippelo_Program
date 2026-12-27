@@ -16,11 +16,12 @@ public static class SystemEndpoints
         Timeout = TimeSpan.FromSeconds(3),
     };
 
+    private static readonly string ProcessInstanceId = Guid.NewGuid().ToString("N");
     private static readonly JsonSerializerOptions CaptureEventJsonOptions = new(JsonSerializerDefaults.Web);
 
     public static RouteGroupBuilder MapSystemEndpoints(this RouteGroupBuilder group)
     {
-        group.MapGet("/system/health", () => Results.Ok(new { status = "ok" }))
+        group.MapGet("/system/health", () => Results.Ok(new { status = "ok", instanceId = ProcessInstanceId }))
             .WithName("Health")
             .WithOpenApi();
 
