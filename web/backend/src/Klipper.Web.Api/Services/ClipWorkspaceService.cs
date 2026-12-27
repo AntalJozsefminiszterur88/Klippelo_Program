@@ -37,6 +37,9 @@ public sealed class ClipWorkspaceService(
     public Task<TrimClipResultDto> TrimClipAsync(TrimClipRequest request,
         CancellationToken cancellationToken = default) => editing.TrimClipAsync(request, cancellationToken);
 
+    public Task<RevertTrimResultDto> RevertTrimAsync(string relativePath,
+        CancellationToken cancellationToken = default) => editing.RevertTrimAsync(relativePath, cancellationToken);
+
     public Task<ExportOperationDto> ExportNamedClipsAsync(bool forceLocalExport = false,
         int? uploaderTagId = null, int? subjectTagId = null, CancellationToken cancellationToken = default,
         IProgress<ClipExportProgress>? progress = null) =>

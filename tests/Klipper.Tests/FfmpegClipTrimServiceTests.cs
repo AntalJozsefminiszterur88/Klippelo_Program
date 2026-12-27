@@ -50,6 +50,57 @@ public sealed class FfmpegClipTrimServiceTests
     }
 
     [Fact]
+    public async Task TrimAsync_WithKeepOriginalAtPath_MovesTheUntouchedOriginalThere()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "klipper-trim-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "source.mp4");
+        var keepPath = Path.Combine(directory, ".klipper-trim-undo", "source (eredeti).mp4");
+
+        try
+        {
+            await RunAsync("ffmpeg", [
+                "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc=size=320x180:rate=30:duration=4",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", path
+            ]);
+            var originalBytes = await File.ReadAllBytesAsync(path);
+            var originalLastWriteTimeUtc = new DateTime(2026, 9, 19, 19, 57, 20, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(path, originalLastWriteTimeUtc);
+            var clip = new ClipFile(
+                directory, path, "source.mp4", string.Empty, "source.mp4", ".mp4",
+                originalBytes.Length, File.GetLastWriteTimeUtc(path));
+
+            // A lejátszó még nyitva tarthatja a fájlt egy pillanatig: a vágó megvárja.
+            var playerHandle = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var release = Task.Run(async () =>
+            {
+                await Task.Delay(1500);
+                playerHandle.Dispose();
+            });
+
+            var result = await new FfmpegClipTrimService().TrimAsync(
+                new ClipTrimRequest(clip, 1.0, 3.0, KeepOriginalAtPath: keepPath));
+            await release;
+
+            Assert.InRange(result.OutputDurationSeconds, 1.9, 2.1);
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(keepPath));
+            Assert.Equal(originalLastWriteTimeUtc, File.GetLastWriteTimeUtc(keepPath));
+            Assert.Equal(originalLastWriteTimeUtc, File.GetLastWriteTimeUtc(path));
+            var durationText = await RunAsync("ffprobe", [
+                "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", path
+            ]);
+            Assert.InRange(double.Parse(durationText.Trim(), System.Globalization.CultureInfo.InvariantCulture), 1.9, 2.2);
+            Assert.Empty(Directory.EnumerateFiles(directory, "*.klipper-trim-*"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task TrimAsync_SimpleTrim_AndMultiTrackMiddleCut_PreserveAllAudioTracksAndDuration()
     {
         var directory = Path.Combine(Path.GetTempPath(), "klipper-trim-tests", Guid.NewGuid().ToString("N"));

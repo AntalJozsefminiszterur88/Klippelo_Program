@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type {
   ClipItemDto,
+  RevertTrimResultDto,
   SaveAnnotationRequest,
   TagDto,
   TrimClipRequest,
@@ -12,6 +13,7 @@ import { useVideoTrim } from '../hooks/useVideoTrim'
 import { formatBytes, formatDateTime } from '../lib/formatters'
 import { TrimVideoControls } from './TrimVideoControls'
 import { clipTitle, detectGameTag } from '../lib/games'
+import { formatSeconds } from '../lib/trim'
 
 const uploaderNames = ['Balázs', 'Dávid', 'Bence', 'Máté', 'Gergő', 'Tamás', 'Péter', 'László', 'Zoltán', 'András', 'Gábor', 'Attila', 'József', 'János', 'Csaba', 'István', 'Sándor', 'Zsolt', 'Bálint', 'Márk', 'Kristóf', 'Norbert', 'Levente', 'Ádám', 'Roland', 'Richárd', 'Patrik', 'Krisztián', 'Milán', 'Kornél', 'Dániel']
 
@@ -95,6 +97,8 @@ interface ClipPlayerPanelProps {
   onClearAnnotation: (relativePath: string) => Promise<void>
   onDelete: (clip: ClipItemDto) => Promise<void>
   onTrim: (request: TrimClipRequest) => Promise<TrimClipResultDto>
+  isReverting: boolean
+  onRevertTrim: (relativePath: string) => Promise<RevertTrimResultDto>
   onUploaderTagChange: (tagId: number | '') => void
   onTrimModeChange: (active: boolean) => void
   mergeActive: boolean
@@ -119,6 +123,8 @@ export function ClipPlayerPanel({
   onClearAnnotation,
   onDelete,
   onTrim,
+  isReverting,
+  onRevertTrim,
   onUploaderTagChange,
   onTrimModeChange,
   mergeActive, onToggleMerge,
@@ -139,7 +145,32 @@ export function ClipPlayerPanel({
     .filter((tag) => !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))
     .map((tag) => ({ id: tag.id, label: tag.name }))
   const title = clip ? clipTitle(clip) : 'Válassz egy klipet'
-  const trim = useVideoTrim(clip, videoRef, onTrim)
+  const originalSeconds = clip?.trimOriginalDurationSeconds
+  const [revertConfirming, setRevertConfirming] = useState(false)
+  const [revertError, setRevertError] = useState<string | null>(null)
+
+  // Windows alatt a lejátszó nyitva tartja a klip fájlját, amíg a videó be van töltve,
+  // így a szerver nem tudná lecserélni. A csere idejére ezért elengedjük a videót; ha
+  // a művelet nem sikerül (vagy a klip címe nem változik), visszatöltjük.
+  async function withReleasedVideo<T>(action: () => Promise<T>): Promise<T> {
+    const video = videoRef.current
+    const source = video?.getAttribute('src')
+    if (video && source) {
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+    }
+    try {
+      return await action()
+    } finally {
+      if (video && source && video.isConnected && !video.getAttribute('src')) {
+        video.setAttribute('src', source)
+        video.load()
+      }
+    }
+  }
+
+  const trim = useVideoTrim(clip, videoRef, (request) => withReleasedVideo(() => onTrim(request)))
   const { trimMode, trimDuration, setTrimMode, setTrimPreviewing, handleStartTrim, handleVideoMetadataLoaded, handleVideoTimeUpdate } = trim
   useEffect(() => onUploaderTagChange(uploaderTagId), [onUploaderTagChange, uploaderTagId])
   useEffect(() => onTrimModeChange(trimMode), [onTrimModeChange, trimMode])
@@ -208,6 +239,17 @@ export function ClipPlayerPanel({
     setTrimMode(false)
   }
 
+  async function handleRevertTrim() {
+    if (!clip) return
+    setRevertError(null)
+    try {
+      // Siker után a klip új címet kap, a panel újratöltődik, a megerősítés eltűnik.
+      await withReleasedVideo(() => onRevertTrim(clip.relativePath))
+    } catch (error) {
+      setRevertError(error instanceof Error ? error.message : 'A vágás visszavonása nem sikerült.')
+    }
+  }
+
   async function handleSaveName() {
     if (!clip || !pendingName.trim()) return
     await onSaveAnnotation({
@@ -224,8 +266,22 @@ export function ClipPlayerPanel({
     <article className="player-panel card">
       <div className="section-heading">
         <div><p className="eyebrow">Lejátszó</p><h2 className="clip-title-text">{title}</h2></div>
-        {clip ? <div className="section-heading-actions"><button className="secondary-button" aria-pressed={mergeActive} onClick={onToggleMerge} disabled={busy || trimMode}>⇄ Klip összevonás</button><button className="secondary-button trim-open-button" onClick={handleStartTrim} disabled={busy || mergeActive || trimDuration <= 0}>✂ Vágás</button><div className="inline-badge">{clip.fileName}</div></div> : null}
+        {clip ? <div className="section-heading-actions"><button className="secondary-button" aria-pressed={mergeActive} onClick={onToggleMerge} disabled={busy || trimMode}>⇄ Klip összevonás</button><button className="secondary-button trim-open-button" onClick={handleStartTrim} disabled={busy || mergeActive || trimDuration <= 0}>✂ Vágás</button>{originalSeconds != null ? <button className="secondary-button" aria-pressed={revertConfirming} onClick={() => { setRevertError(null); setRevertConfirming(!revertConfirming) }} disabled={busy || mergeActive || trimMode} title={`A vágás előtti eredeti (${formatSeconds(originalSeconds)}) még megvan, visszaállítható.`}>↶ Vágás visszavonása</button> : null}<div className="inline-badge">{clip.fileName}</div></div> : null}
       </div>
+
+      {clip && originalSeconds != null && revertConfirming && !trimMode ? (
+        <div className="trim-revert-bar" role="group" aria-label="Vágás visszavonása">
+          <div>
+            <p>Visszaállítod a vágás előtti eredetit ({formatSeconds(originalSeconds)})?</p>
+            <small>A mostani, vágott változat a kukába kerül. A név és a címkék megmaradnak.</small>
+            {revertError ? <small className="trim-revert-error" role="alert">{revertError}</small> : null}
+          </div>
+          <div className="trim-revert-actions">
+            <button className="secondary-button" onClick={() => setRevertConfirming(false)} disabled={isReverting}>Mégse</button>
+            <button className="primary-button" onClick={() => void handleRevertTrim()} disabled={busy}>{isReverting ? 'Visszaállítás…' : 'Igen, visszaállítás'}</button>
+          </div>
+        </div>
+      ) : null}
 
       {clip ? (
         <>

@@ -34,7 +34,9 @@ public sealed record ClipItemDto(
     string ThumbnailUrl,
     int? UploaderTagId,
     int? SubjectTagId,
-    int? SuggestedSubjectTagId = null);
+    int? SuggestedSubjectTagId = null,
+    // Nem null, ha a klipet megvágták és az eredetije még megvan: ennyi volt a vágás előtti hossza.
+    double? TrimOriginalDurationSeconds = null);
 
 public sealed record WorkspaceStateDto(
     SettingsDto Settings,
@@ -95,7 +97,14 @@ public sealed record TrimClipResultDto(
     string RelativePath,
     double OriginalDurationSeconds,
     double OutputDurationSeconds,
-    long OutputSizeBytes);
+    long OutputSizeBytes,
+    bool CanRevert = false);
+
+public sealed record RevertTrimRequest(string RelativePath);
+
+public sealed record RevertTrimResultDto(
+    string RelativePath,
+    double RestoredDurationSeconds);
 
 public sealed record ExportRequestDto(
     bool ForceLocalExport,

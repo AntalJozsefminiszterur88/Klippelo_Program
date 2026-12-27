@@ -11,6 +11,7 @@ import type {
   ObsRestartResultDto,
   RenameClipRequest,
   RenameClipResultDto,
+  RevertTrimResultDto,
   SaveAnnotationRequest,
   SystemInfoDto,
   TagDto,
@@ -261,6 +262,16 @@ export function trimClip(request: TrimClipRequest): Promise<TrimClipResultDto> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(request),
+  })
+}
+
+export function revertTrim(relativePath: string): Promise<RevertTrimResultDto> {
+  return requestJson<RevertTrimResultDto>('/api/workspace/clips/trim/undo', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ relativePath }),
   })
 }
 

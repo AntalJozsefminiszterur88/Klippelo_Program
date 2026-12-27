@@ -166,6 +166,8 @@ export interface ClipItemDto {
   uploaderTagId: number | null
   subjectTagId: number | null
   suggestedSubjectTagId: number | null
+  /** Nem null, ha a klipet megvágták és az eredetije még megvan: a vágás előtti hossz. */
+  trimOriginalDurationSeconds?: number | null
 }
 
 export interface WorkspaceStateDto {
@@ -335,6 +337,12 @@ export interface TrimClipResultDto {
   originalDurationSeconds: number
   outputDurationSeconds: number
   outputSizeBytes: number
+  canRevert?: boolean
+}
+
+export interface RevertTrimResultDto {
+  relativePath: string
+  restoredDurationSeconds: number
 }
 
 export interface MergeClipsRequest { relativePaths: string[]; customName?: string }

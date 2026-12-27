@@ -74,7 +74,7 @@ function App() {
     }
   }, [pendingDeletedSelectionRef])
   const { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation,
-    syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, trimMessage, exportResult, setExportResult,
+    syncMetadataMutation, exportMutation, cancelExportMutation, trimMutation, revertTrimMutation, trimMessage, exportResult, setExportResult,
   } = useWorkspaceOperations(() => {
     setCurrentFolder(allFoldersToken)
     setScreenMode('workspace')
@@ -137,6 +137,7 @@ function App() {
     clearAnnotationMutation.isPending ||
     deleteClipMutation.isPending ||
     trimMutation.isPending ||
+    revertTrimMutation.isPending ||
     merge.working ||
     merge.preview.isFetching ||
     exportMutation.isPending ||
@@ -370,6 +371,8 @@ function App() {
                 onClearAnnotation={(relativePath) => clearAnnotationMutation.mutateAsync(relativePath)}
                 onDelete={confirmAndDeleteClip}
                 onTrim={(request) => trimMutation.mutateAsync(request)}
+                isReverting={revertTrimMutation.isPending}
+                onRevertTrim={(relativePath) => revertTrimMutation.mutateAsync(relativePath)}
                 onUploaderTagChange={setExportUploaderTagId}
                 onTrimModeChange={setTrimMode}
                 mergeActive={merge.active}

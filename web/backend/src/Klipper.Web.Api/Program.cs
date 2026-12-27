@@ -68,6 +68,7 @@ builder.Services.AddScoped<ClipEditingService>();
 builder.Services.AddSingleton<ClipSubjectLearningStore>();
 builder.Services.AddSingleton<Klipper.Infrastructure.Media.ClipMergeMediaService>();
 builder.Services.AddSingleton<MergeUndoHistory>();
+builder.Services.AddSingleton<TrimUndoStore>();
 builder.Services.AddScoped<ClipMergeWorkflow>();
 builder.Services.AddScoped<ClipExportWorkflow>();
 builder.Services.AddScoped<ClipMetadataSyncService>();

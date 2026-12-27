@@ -151,7 +151,7 @@ export function TrimVideoControls({ trim, videoRef, playing, isTrimming, busy, o
         <span className="trim-bar-spacer" />
         {confirmation ? (
           <>
-            <span className="trim-bar-confirm">Az eredeti lecserélődik: {formatSeconds(trimDuration)} → {formatSeconds(trimOutputDuration)}</span>
+            <span className="trim-bar-confirm" title="Az eredeti 14 napig megmarad, a vágás addig visszavonható.">Vágás mentése: {formatSeconds(trimDuration)} → {formatSeconds(trimOutputDuration)} (visszavonható)</span>
             <button className="trim-bar-button" onClick={() => setConfirmation(null)} disabled={isTrimming}>Vissza</button>
             <button className="trim-bar-button is-primary" onClick={() => void confirmSaveTrim()} disabled={busy}>{isTrimming ? 'Feldolgozás…' : 'Igen, mentés'}</button>
           </>

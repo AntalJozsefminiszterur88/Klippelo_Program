@@ -17,7 +17,8 @@ public sealed class WorkspaceQueryService(
     ObsClipSorterHostedService? obsSorter = null,
     MedalClipMetadataReader? medalMetadata = null,
     KlipperApiAuth? apiAuth = null,
-    BuiltInCaptureHostedService? builtInCapture = null)
+    BuiltInCaptureHostedService? builtInCapture = null,
+    TrimUndoStore? trimUndo = null)
 {
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
@@ -135,6 +136,12 @@ public sealed class WorkspaceQueryService(
                 $"A(z) {sourceLabel} forrásmappa még nem érhető el.");
         }
 
+        if (trimUndo is not null)
+        {
+            // A lejárt vágás előtti mentések takarítása (óránként legfeljebb egyszer fut).
+            await trimUndo.PruneAsync(activeRoot, cancellationToken);
+        }
+
         var allClips = await clipBrowserService.GetAllClipsAsync(activeRoot, cancellationToken);
         var annotations = await catalog.LoadExistingAnnotationsAsync(activeRoot, allClips, cancellationToken);
         var isAggregateView = string.Equals(
@@ -233,7 +240,8 @@ public sealed class WorkspaceQueryService(
                         UploaderTagId: annotation?.UploaderTagId,
                         SubjectTagId: annotation?.SubjectTagId,
                         SuggestedSubjectTagId: suggestions.TryGetValue(clip.RelativePath, out var suggestedSubject)
-                            ? suggestedSubject : null);
+                            ? suggestedSubject : null,
+                        TrimOriginalDurationSeconds: trimUndo?.Find(activeRoot, clip.RelativePath)?.OriginalDurationSeconds);
                 })
                 .ToList());
     }
