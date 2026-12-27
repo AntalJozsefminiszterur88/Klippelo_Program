@@ -21,6 +21,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { useClipMerge } from './hooks/useClipMerge'
 import { ClipMergePanel } from './components/ClipMergePanel'
 import { useSourceRootEvents } from './hooks/useSourceRootEvents'
+import { useAutoSync } from './hooks/useAutoSync'
 import { CaptureStatusBar } from './components/CaptureStatusBar'
 
 type ScreenMode = 'workspace' | 'settings'
@@ -55,6 +56,8 @@ function App() {
   } | null>(null)
   const pendingScrollRestoreRef = useRef<number | null>(null)
   const onMergedRef = useRef<(result: MergeResultDto) => void>(() => {})
+  const requestSyncRef = useRef<() => void>(() => {})
+  const wasExportingRef = useRef(false)
 
   const { workspaceQuery, workspace, exportProgress, tags } = useWorkspaceQueries(currentFolder, currentPage)
   const { contextMenu, contextMenuRef, closeContextMenu, openContextMenu } = useClipContextMenu()
@@ -67,6 +70,7 @@ function App() {
   useEffect(() => {
     onMergedRef.current = (result: MergeResultDto) => {
       pendingDeletedSelectionRef.current = result.relativePath
+      requestSyncRef.current()
     }
   }, [pendingDeletedSelectionRef])
   const { saveSettingsMutation, saveAnnotationMutation, clearAnnotationMutation, deleteClipMutation,
@@ -74,7 +78,25 @@ function App() {
   } = useWorkspaceOperations(() => {
     setCurrentFolder(allFoldersToken)
     setScreenMode('workspace')
-  })
+  }, () => requestSyncRef.current())
+
+  // A szerver-szinkron magától fut: induláskor, minden művelet után, a fülre
+  // visszatéréskor és kétpercenként. A gomb csak azonnali kézi indításra maradt.
+  const requestSync = useAutoSync(
+    !!workspace?.settings.serverUrl,
+    syncMetadataMutation.isPending,
+    syncMetadataMutation.mutate,
+  )
+  useEffect(() => {
+    requestSyncRef.current = requestSync
+  }, [requestSync])
+
+  // A renderelés/feltöltés végén a szerveren új klipek vannak: szinkron.
+  const exportRunning = exportProgress?.isRunning === true
+  useEffect(() => {
+    if (wasExportingRef.current && !exportRunning) requestSync()
+    wasExportingRef.current = exportRunning
+  }, [exportRunning, requestSync])
 
   const { handleRenameClip, confirmAndDeleteClip, handleDeleteClip } = useClipActions({
     workspace, contextClip: contextMenu?.clip, closeContextMenu, pendingDeletedSelectionRef,
@@ -117,7 +139,6 @@ function App() {
     trimMutation.isPending ||
     merge.working ||
     merge.preview.isFetching ||
-    syncMetadataMutation.isPending ||
     exportMutation.isPending ||
     exportProgress?.isRunning === true
 
@@ -212,9 +233,22 @@ function App() {
     }
   }
 
-  async function handleSync() {
-    await syncMetadataMutation.mutateAsync()
-  }
+  const syncEnabled = !!workspace?.settings.serverUrl
+  const lastSyncedAt = syncMetadataMutation.isSuccess && syncMetadataMutation.submittedAt
+    ? new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' }).format(new Date(syncMetadataMutation.submittedAt))
+    : null
+  const syncNote = !syncEnabled
+    ? 'nincs szerver beállítva'
+    : syncMetadataMutation.isPending
+      ? 'folyamatban…'
+      : syncMetadataMutation.isError
+        ? 'a szerver nem érhető el'
+        : lastSyncedAt
+          ? `automatikus · ${lastSyncedAt}`
+          : 'automatikus'
+  const syncTitle = syncMetadataMutation.isError
+    ? `A szinkron nem sikerült: ${syncMetadataMutation.error instanceof Error ? syncMetadataMutation.error.message : 'ismeretlen hiba'}`
+    : 'A szerverre már feltöltött klipek nevét és tagjeit húzza le. Magától fut induláskor, minden művelet után és kétpercenként; a gomb azonnal elindítja.'
 
   async function handleShareWithVatiVision() {
     if (vatiVisionBusy) return
@@ -253,8 +287,14 @@ function App() {
               <span>Állapot</span>
               <strong>{workspace?.statusMessage ?? 'Betöltés...'}</strong>
             </div>
-            <button className="secondary-button" onClick={handleSync} disabled={busy || syncMetadataMutation.isPending}>
-              {syncMetadataMutation.isPending ? 'Szinkronizálás...' : 'Szinkronizálás'}
+            <button
+              className={`secondary-button sync-button${syncMetadataMutation.isError ? ' has-error' : ''}`}
+              onClick={() => requestSync()}
+              disabled={!syncEnabled || syncMetadataMutation.isPending}
+              title={syncTitle}
+            >
+              <span>Szinkronizálás</span>
+              <small>{syncNote}</small>
             </button>
             <button className="secondary-button" onClick={handleRefresh} disabled={busy}>
               Frissítés

@@ -4,7 +4,7 @@ import { cancelExport, clearAnnotation, deleteClip, exportNamedClips, saveAnnota
 import type { ExportOperationDto } from '../api/contracts'
 import { formatSeconds } from '../lib/trim'
 
-export function useWorkspaceOperations(onSettingsSaved: () => void) {
+export function useWorkspaceOperations(onSettingsSaved: () => void, onClipAction: () => void = () => {}) {
   const queryClient = useQueryClient()
   const [exportResult, setExportResult] = useState<ExportOperationDto | null>(null)
   const [trimMessage, setTrimMessage] = useState<string | null>(null)
@@ -21,6 +21,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: saveAnnotation,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
@@ -28,6 +29,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: clearAnnotation,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
@@ -35,12 +37,15 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     mutationFn: deleteClip,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 
   const syncMetadataMutation = useMutation({
     mutationFn: syncMetadata,
     onSuccess: async () => {
+      // A szerver új tageket is kaphatott közben (pl. egy barát feltöltése után).
+      await queryClient.invalidateQueries({ queryKey: ['tags'] })
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
     },
   })
@@ -67,6 +72,7 @@ export function useWorkspaceOperations(onSettingsSaved: () => void) {
     onSuccess: async (result) => {
       setTrimMessage(`A vágás elkészült. Új hossz: ${formatSeconds(result.outputDurationSeconds)}`)
       await queryClient.invalidateQueries({ queryKey: ['workspace'] })
+      onClipAction()
     },
   })
 

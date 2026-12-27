@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import type { ClipItemDto, WorkspaceStateDto } from '../api/contracts'
 import { formatDateTime } from '../lib/formatters'
+import { clipTitle } from '../lib/games'
 
 interface ClipLibraryProps {
   workspace?: WorkspaceStateDto
@@ -94,12 +95,12 @@ export function ClipLibrary({
             onContextMenu={(event) => { if (mergeActive) event.preventDefault(); else onContextMenu(event, clip) }}
           >
             <div className="thumb-frame">
-              <img src={clip.thumbnailUrl} alt={clip.displayName} loading="lazy" />
+              <img src={clip.thumbnailUrl} alt={clipTitle(clip)} loading="lazy" />
               {mergeActive && mergeSelectedPaths.includes(clip.relativePath) && <span className="merge-check" aria-label="Összevonáshoz kijelölve">✓</span>}
               <span className={`status-dot ${clip.assignedName ? 'ready' : ''}`} />
             </div>
             <div className="clip-meta">
-              <strong>{clip.displayName}</strong>
+              <strong title={clip.fileName}>{clipTitle(clip)}</strong>
               <span>{formatDateTime(clip.modifiedAtUtc)}</span>
               <span>{clip.directoryRelativePath}</span>
             </div>

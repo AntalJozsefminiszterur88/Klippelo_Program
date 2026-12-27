@@ -1,3 +1,57 @@
+/* Vágási pontok gombjai a videón, a lejátszó saját idősávja fölött. */
+.video-frame {
+  position: relative;
+}
+
+.trim-quick-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 86px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 16, 19, 0.82);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  backdrop-filter: blur(6px);
+}
+
+.trim-quick-button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent) 0%, #2fb57f 100%);
+  color: #082018;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.trim-quick-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.trim-quick-summary {
+  display: grid;
+  gap: 2px;
+  padding: 0 6px;
+  color: #f5f7f3;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.trim-quick-summary small {
+  color: var(--accent);
+  font-size: 0.74rem;
+}
+
 .trim-editor {
   display: grid;
   gap: 18px;
