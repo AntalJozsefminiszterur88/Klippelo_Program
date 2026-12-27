@@ -78,13 +78,19 @@ public sealed class AutostartService
 
     public static bool ShouldEnable(AppSettings settings)
     {
-        var isObs = string.Equals(
-            ClipSourceModes.Normalize(settings.ClipSourceMode),
-            ClipSourceModes.Obs,
-            StringComparison.Ordinal);
+        if (!settings.KeepRunningInBackgroundWhenObs)
+        {
+            return false;
+        }
 
-        return isObs
-            && settings.KeepRunningInBackgroundWhenObs
+        var mode = ClipSourceModes.Normalize(settings.ClipSourceMode);
+        if (string.Equals(mode, ClipSourceModes.BuiltIn, StringComparison.Ordinal))
+        {
+            // Beépített rögzítő: bejelentkezéskor csendben induljon a felvétel és a szortírozás.
+            return !string.IsNullOrWhiteSpace(settings.SourceRootPath);
+        }
+
+        return string.Equals(mode, ClipSourceModes.Obs, StringComparison.Ordinal)
             && !string.IsNullOrWhiteSpace(settings.ObsOutputPath);
     }
 

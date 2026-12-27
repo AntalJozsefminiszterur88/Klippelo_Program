@@ -128,6 +128,30 @@ if (Test-BackendBuildRequired) {
     if ($LASTEXITCODE -ne 0) { throw "Backend build sikertelen." }
 }
 
+# A beépített rögzítő natív motorja (capture\). Opcionális: csak akkor fordítjuk, ha
+# van cmake és a KLIPPER_FFMPEG_ROOT egy "shared" FFmpeg csomagra mutat (lásd
+# capture\README.md). A kiadott csomagban a motor készen benne van.
+$CaptureSrcDir = Join-Path (Split-Path $ScriptDir -Parent) "capture"
+$CaptureExe = Join-Path $CaptureSrcDir "build\Release\klipper-capture.exe"
+if ((Test-Path -LiteralPath (Join-Path $CaptureSrcDir "CMakeLists.txt")) -and
+    $env:KLIPPER_FFMPEG_ROOT -and
+    (Get-Command cmake -ErrorAction SilentlyContinue) -and
+    ($Rebuild -or -not (Test-Path -LiteralPath $CaptureExe))) {
+    Write-Host "Beépített rögzítő (klipper-capture) build fut..."
+    $captureBuildDir = Join-Path $CaptureSrcDir "build"
+    cmake -S $CaptureSrcDir -B $captureBuildDir -A x64 "-DFFMPEG_ROOT=$($env:KLIPPER_FFMPEG_ROOT)" | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        cmake --build $captureBuildDir --config Release --parallel
+    }
+    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $CaptureExe)) {
+        # Az FFmpeg DLL-eknek a motor mellett a helyük.
+        Copy-Item -Path (Join-Path $env:KLIPPER_FFMPEG_ROOT "bin\*.dll") -Destination (Split-Path $CaptureExe -Parent) -Force
+    }
+    else {
+        Write-Warning "A beépített rögzítő fordítása nem sikerült; a program többi része elindul."
+    }
+}
+
 $SelectedPort = $null
 $AlreadyRunning = $false
 

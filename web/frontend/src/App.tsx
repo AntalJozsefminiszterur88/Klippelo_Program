@@ -6,7 +6,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ClipItemDto, MergeResultDto, SettingsDto } from './api/contracts'
+import type { CaptureStatusDto, ClipItemDto, MergeResultDto, SettingsDto } from './api/contracts'
 import { clipsPerPage, useWorkspaceQueries } from './hooks/useWorkspaceQueries'
 import { fetchFfmpegStatus, installFfmpeg, shareWithVatiVision } from './api/client'
 import { useWorkspaceOperations } from './hooks/useWorkspaceOperations'
@@ -21,6 +21,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { useClipMerge } from './hooks/useClipMerge'
 import { ClipMergePanel } from './components/ClipMergePanel'
 import { useSourceRootEvents } from './hooks/useSourceRootEvents'
+import { CaptureStatusBar } from './components/CaptureStatusBar'
 
 type ScreenMode = 'workspace' | 'settings'
 const allFoldersToken = '__all__'
@@ -42,6 +43,7 @@ function App() {
     activeUploaderProfile: '',
     uploaderProfiles: [],
   })
+  const [captureStatus, setCaptureStatus] = useState<CaptureStatusDto | null>(null)
   const [exportUploaderTagId, setExportUploaderTagId] = useState<number | ''>('')
   const [trimMode, setTrimMode] = useState(false)
   const [vatiVisionBusy, setVatiVisionBusy] = useState(false)
@@ -84,7 +86,7 @@ function App() {
   useSourceRootEvents(() => {
     queryClient.invalidateQueries({ queryKey: ['workspace'] })
     closeContextMenu()
-  })
+  }, setCaptureStatus)
 
   useEffect(() => {
     if (pendingScrollRestoreRef.current === null || !workspaceQuery.isSuccess) {
@@ -280,6 +282,8 @@ function App() {
           </div>
         </header>
 
+        <CaptureStatusBar status={captureStatus} />
+
         {vatiVisionFeedback ? (
           <p className={vatiVisionFeedback.ok ? 'trim-feedback' : 'merge-error'} role="status">
             {vatiVisionFeedback.text}
@@ -290,6 +294,7 @@ function App() {
           <SettingsPanel
             settings={draftSettings}
             workspace={workspace}
+            captureStatus={captureStatus}
             isSaving={saveSettingsMutation.isPending}
             onChange={setDraftSettings}
             onCancel={() => setScreenMode('workspace')}

@@ -348,6 +348,19 @@ public sealed class AppUpdateService(
                 if (Test-Path -LiteralPath $envPath) {
                     $envBackup = Get-Content -LiteralPath $envPath -Raw
                 }
+                # A beépített rögzítő a szerver leállásakor magától kilép; megvárjuk,
+                # különben a futó exe és az FFmpeg DLL-ek zárolva maradnának a másolásnál.
+                $captureDir = Join-Path '{{EscapeSingleQuotes(appDir)}}' 'capture'
+                $engineDeadline = (Get-Date).AddSeconds(10)
+                do {
+                    $engines = @(Get-Process -Name 'klipper-capture' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($captureDir, [System.StringComparison]::OrdinalIgnoreCase) })
+                    if ($engines.Count -eq 0) { break }
+                    Start-Sleep -Milliseconds 250
+                } while ((Get-Date) -lt $engineDeadline)
+                if ($engines.Count -gt 0) {
+                    $engines | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+                    Start-Sleep -Milliseconds 500
+                }
                 Copy-Item -Path (Join-Path '{{EscapeSingleQuotes(payloadDir)}}' '*') -Destination '{{EscapeSingleQuotes(appDir)}}' -Recurse -Force
                 if ($null -ne $envBackup) {
                     Set-Content -LiteralPath $envPath -Value $envBackup -NoNewline
@@ -371,8 +384,23 @@ public sealed class AppUpdateService(
               ENV_BACKUP="$(mktemp)"
               cp {BashQuote(Path.Combine(appDir, ".env"))} "$ENV_BACKUP"
             fi
+            # A beépített rögzítő a szerver leállásakor magától kilép; megvárjuk, mert
+            # futó programfájlt nem lehet felülírni.
+            for _ in $(seq 1 40); do
+              pgrep -x klipper-capture >/dev/null 2>&1 || break
+              sleep 0.25
+            done
+            pkill -x klipper-capture >/dev/null 2>&1 || true
+            # A változatlan KMS segédprogramot nem írjuk felül: a felülírás törölné a
+            # képernyő olvasásához egyszer megadott jogosultságát (setcap).
+            HELPER_NEW={BashQuote(Path.Combine(payloadDir, "capture", "klipper-kms-helper"))}
+            HELPER_OLD={BashQuote(Path.Combine(appDir, "capture", "klipper-kms-helper"))}
+            if [[ -f "$HELPER_NEW" && -f "$HELPER_OLD" ]] && cmp -s "$HELPER_NEW" "$HELPER_OLD"; then
+              rm -f "$HELPER_NEW"
+            fi
             cp -a {BashQuote(payloadDir)}/. {BashQuote(appDir)}/
             chmod +x {BashQuote(targetExe)}
+            chmod +x {BashQuote(Path.Combine(appDir, "capture", "klipper-capture"))} {BashQuote(Path.Combine(appDir, "capture", "klipper-kms-helper"))} 2>/dev/null || true
             if [[ -n "$ENV_BACKUP" ]]; then
               mv "$ENV_BACKUP" {BashQuote(Path.Combine(appDir, ".env"))}
             fi

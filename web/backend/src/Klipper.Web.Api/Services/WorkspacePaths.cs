@@ -77,9 +77,12 @@ internal static class WorkspacePaths
 
     public static void EnsureSourceRootConfigured(AppSettings settings)
     {
-        var label = string.Equals(ClipSourceModes.Normalize(settings.ClipSourceMode), ClipSourceModes.Medal, StringComparison.Ordinal)
-            ? "Medal"
-            : "OBS";
+        var label = ClipSourceModes.Normalize(settings.ClipSourceMode) switch
+        {
+            ClipSourceModes.Medal => "Medal",
+            ClipSourceModes.BuiltIn => "klip",
+            _ => "OBS",
+        };
         var activeRoot = settings.GetActiveSourceRootPath();
 
         if (string.IsNullOrWhiteSpace(activeRoot))

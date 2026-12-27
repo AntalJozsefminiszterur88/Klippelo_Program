@@ -37,6 +37,10 @@ builder.Services.AddSingleton<ObsHealthMonitorHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ObsHealthMonitorHostedService>());
 builder.Services.AddSingleton<PipeWireMicResumeGuardHostedService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PipeWireMicResumeGuardHostedService>());
+builder.Services.AddSingleton<BuiltInCaptureHostedService>();
+builder.Services.AddSingleton<Klipper.Infrastructure.Capture.ICaptureEngine>(
+    sp => sp.GetRequiredService<BuiltInCaptureHostedService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BuiltInCaptureHostedService>());
 builder.Services.AddSingleton<MedalClipMetadataReader>();
 builder.Services.AddHttpClient(AppUpdateService.HttpClientName, client =>
 {
@@ -100,6 +104,7 @@ var api = app.MapGroup("/api");
 api.MapWorkspaceEndpoints();
 api.MapMediaEndpoints();
 api.MapSystemEndpoints();
+api.MapCaptureEndpoints();
 
 var indexPath = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
 if (File.Exists(indexPath))

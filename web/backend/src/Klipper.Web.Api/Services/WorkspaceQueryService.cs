@@ -16,7 +16,8 @@ public sealed class WorkspaceQueryService(
     ClipSubjectLearningStore? subjectLearning = null,
     ObsClipSorterHostedService? obsSorter = null,
     MedalClipMetadataReader? medalMetadata = null,
-    KlipperApiAuth? apiAuth = null)
+    KlipperApiAuth? apiAuth = null,
+    BuiltInCaptureHostedService? builtInCapture = null)
 {
     public async Task<WorkspaceStateDto> GetWorkspaceStateAsync(
         string? folderRelativePath,
@@ -57,7 +58,8 @@ public sealed class WorkspaceQueryService(
             MedalClipsJsonPath: request.MedalClipsJsonPath?.Trim() ?? string.Empty,
             MedalSourceRootPath: medalSourceRootPath,
             ActiveUploaderProfile: request.ActiveUploaderProfile ?? existingSettings.ActiveUploaderProfile,
-            UploaderProfiles: request.UploaderProfiles ?? existingSettings.UploaderProfiles).Normalized();
+            UploaderProfiles: request.UploaderProfiles ?? existingSettings.UploaderProfiles,
+            BuiltInCapture: request.BuiltInCapture ?? existingSettings.BuiltInCapture).Normalized();
 
         if (apiAuth is not null)
         {
@@ -78,6 +80,12 @@ public sealed class WorkspaceQueryService(
             await obsSorter.ReloadSettingsAsync(normalizedSettings, cancellationToken);
         }
 
+        if (builtInCapture is not null)
+        {
+            // A rögzítő az új beállításokkal indul újra (vagy leáll, ha más módra váltottunk).
+            await builtInCapture.ReloadSettingsAsync(normalizedSettings, cancellationToken);
+        }
+
         return await BuildWorkspaceStateAsync(normalizedSettings, folderRelativePath: null, page: 1, pageSize: 42, cancellationToken);
     }
 
@@ -90,8 +98,9 @@ public sealed class WorkspaceQueryService(
     {
         var mode = ClipSourceModes.Normalize(settings.ClipSourceMode);
         var isMedal = string.Equals(mode, ClipSourceModes.Medal, StringComparison.Ordinal);
-        var rootLabel = isMedal ? "Medal root" : "OBS root";
-        var sourceLabel = isMedal ? "Medal" : "OBS";
+        var isBuiltIn = string.Equals(mode, ClipSourceModes.BuiltIn, StringComparison.Ordinal);
+        var rootLabel = isMedal ? "Medal root" : isBuiltIn ? "Klip root" : "OBS root";
+        var sourceLabel = isMedal ? "Medal" : isBuiltIn ? "klip" : "OBS";
 
         var settingsDto = new SettingsDto(
             SourceRootPath: settings.SourceRootPath,
@@ -105,7 +114,8 @@ public sealed class WorkspaceQueryService(
             ActiveUploaderProfile: settings.ActiveUploaderProfile,
             UploaderProfiles: settings.UploaderProfiles,
             HasApiSecret: apiAuth?.HasSecret() ?? false,
-            ApiSecretPreview: apiAuth?.GetMaskedPreview());
+            ApiSecretPreview: apiAuth?.GetMaskedPreview(),
+            BuiltInCapture: settings.BuiltInCapture);
 
         var activeRoot = settings.GetActiveSourceRootPath();
 

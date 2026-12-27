@@ -43,18 +43,40 @@ public sealed class ObsClipSorterHostedService : BackgroundService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var isObs = string.Equals(
-            ClipSourceModes.Normalize(settings.ClipSourceMode),
-            ClipSourceModes.Obs,
-            StringComparison.Ordinal);
+        var mode = ClipSourceModes.Normalize(settings.ClipSourceMode);
+        var isObs = string.Equals(mode, ClipSourceModes.Obs, StringComparison.Ordinal);
+        var isBuiltIn = string.Equals(mode, ClipSourceModes.BuiltIn, StringComparison.Ordinal);
 
-        var incoming = settings.ObsOutputPath?.Trim() ?? string.Empty;
-        var outputRoot = string.IsNullOrWhiteSpace(settings.SourceRootPath)
-            ? incoming
-            : settings.SourceRootPath.Trim();
+        string incoming;
+        string outputRoot;
+        if (isBuiltIn)
+        {
+            // A beépített rögzítő a klipgyökér rejtett bejövő mappájába ment; onnan
+            // ugyanaz a szortírozó viszi a klipet a játék mappájába, mint OBS módban.
+            incoming = settings.GetBuiltInIncomingPath();
+            outputRoot = settings.SourceRootPath?.Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(incoming) && !environment.IsEnvironment("Testing"))
+            {
+                try
+                {
+                    Directory.CreateDirectory(incoming);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(error, "Nem sikerült létrehozni a beépített rögzítő bejövő mappáját: {Path}", incoming);
+                }
+            }
+        }
+        else
+        {
+            incoming = settings.ObsOutputPath?.Trim() ?? string.Empty;
+            outputRoot = string.IsNullOrWhiteSpace(settings.SourceRootPath)
+                ? incoming
+                : settings.SourceRootPath.Trim();
+        }
 
         engine.Configure(
-            enabled: isObs && !string.IsNullOrWhiteSpace(incoming),
+            enabled: (isObs || isBuiltIn) && !string.IsNullOrWhiteSpace(incoming),
             watchIncomingDir: incoming,
             destinationOutputRoot: outputRoot,
             processExistingImmediately: true);

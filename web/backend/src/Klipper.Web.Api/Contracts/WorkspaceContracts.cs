@@ -1,3 +1,5 @@
+using Klipper.Core.Models;
+
 namespace Klipper.Web.Api.Contracts;
 
 public sealed record SettingsDto(
@@ -12,7 +14,8 @@ public sealed record SettingsDto(
     string ActiveUploaderProfile = "",
     IReadOnlyList<string>? UploaderProfiles = null,
     bool HasApiSecret = false,
-    string? ApiSecretPreview = null);
+    string? ApiSecretPreview = null,
+    BuiltInCaptureSettings? BuiltInCapture = null);
 
 public sealed record FolderItemDto(
     string Name,
@@ -62,7 +65,8 @@ public sealed record UpdateSettingsRequest(
     string? ActiveUploaderProfile = null,
     IReadOnlyList<string>? UploaderProfiles = null,
     string? ApiSecret = null,
-    bool? ClearApiSecret = null);
+    bool? ClearApiSecret = null,
+    BuiltInCaptureSettings? BuiltInCapture = null);
 
 public sealed record SaveAnnotationRequest(
     string RelativePath,

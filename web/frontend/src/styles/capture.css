@@ -1,0 +1,225 @@
+/* Beépített rögzítő: állapotsáv a fejléc alatt és a beállításblokk. */
+
+.capture-bar {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 18px;
+}
+
+.capture-bar-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.capture-pill {
+  font-size: 0.86rem;
+  padding: 6px 12px;
+}
+
+.status-pill.is-error {
+  background: rgba(255, 120, 120, 0.16);
+  color: #ff9a9a;
+}
+
+.capture-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.capture-bar.is-capturing .capture-dot {
+  animation: capture-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes capture-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-bar.is-capturing .capture-dot {
+    animation: none;
+  }
+}
+
+.capture-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-stats strong {
+  color: #f5f7f3;
+}
+
+.capture-stats .has-drops {
+  color: #f0c27a;
+}
+
+.capture-meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.capture-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.capture-meter-track {
+  width: 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.capture-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #66d39e;
+  transition: width 0.25s linear;
+}
+
+.capture-meter.is-silent .capture-meter-track,
+.capture-meter.is-disconnected .capture-meter-track {
+  background: rgba(255, 120, 120, 0.28);
+}
+
+.capture-meter.is-silent span,
+.capture-meter.is-disconnected span {
+  color: #ff9a9a;
+}
+
+.capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.capture-actions button {
+  padding: 8px 14px;
+  font-size: 0.86rem;
+}
+
+.capture-actions .is-recording {
+  border-color: rgba(255, 120, 120, 0.6);
+  color: #ff9a9a;
+}
+
+.capture-bar-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.84rem;
+}
+
+.capture-bar-note.is-error {
+  color: #ff9a9a;
+}
+
+/* ---- beállítások ---- */
+
+.capture-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.capture-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.capture-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.capture-field > span {
+  color: var(--text-soft);
+  font-size: 0.88rem;
+}
+
+.capture-field select,
+.capture-field input[type='number'] {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(2, 8, 10, 0.56);
+  color: #f5f7f3;
+  color-scheme: dark;
+  font: inherit;
+  outline: none;
+}
+
+.capture-field select:focus,
+.capture-field input[type='number']:focus {
+  border-color: rgba(102, 211, 158, 0.75);
+  box-shadow: 0 0 0 4px rgba(102, 211, 158, 0.14);
+}
+
+.capture-field option {
+  background: #10201f;
+  color: #f5f7f3;
+}
+
+.capture-field input[type='range'] {
+  width: 100%;
+  accent-color: #66d39e;
+}
+
+.capture-settings code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+.hotkey-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hotkey-button {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(2, 8, 10, 0.56);
+  color: #f5f7f3;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hotkey-button.is-listening {
+  border-color: rgba(224, 165, 77, 0.8);
+  box-shadow: 0 0 0 4px rgba(224, 165, 77, 0.16);
+  color: #f0c27a;
+}
+
+.hotkey-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

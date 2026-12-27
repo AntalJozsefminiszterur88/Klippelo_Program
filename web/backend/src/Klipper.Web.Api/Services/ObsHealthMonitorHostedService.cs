@@ -338,6 +338,13 @@ public sealed partial class ObsHealthMonitorHostedService : BackgroundService
                 return;
             }
 
+            // Beépített rögzítő módban is a szortírozó jelez, de ott nincs OBS, amit
+            // újra lehetne indítani: a némaságot a rögzítő élő állapota mutatja.
+            if (!await IsObsModeEnabledAsync(cancellationToken))
+            {
+                return;
+            }
+
             var ffmpeg = MediaBinaryResolver.Resolve("ffmpeg", appDataPaths);
             if (string.IsNullOrWhiteSpace(ffmpeg))
             {

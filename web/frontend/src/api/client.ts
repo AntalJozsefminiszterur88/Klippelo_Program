@@ -1,4 +1,7 @@
 import type {
+  CaptureActionResultDto,
+  CaptureDeviceListDto,
+  CaptureStatusDto,
   ExportOperationDto,
   ExportProgressDto,
   ExportRequest,
@@ -120,6 +123,48 @@ export function recoverMic(): Promise<MicResumeGuardStatusDto> {
   return requestJson<MicResumeGuardStatusDto>('/api/system/mic/recover', {
     method: 'POST',
   })
+}
+
+// ---- Beépített rögzítő -------------------------------------------------------
+
+export function fetchCaptureStatus(): Promise<CaptureStatusDto> {
+  return requestJson<CaptureStatusDto>('/api/capture/status')
+}
+
+export function fetchCaptureDevices(): Promise<CaptureDeviceListDto> {
+  return requestJson<CaptureDeviceListDto>('/api/capture/devices')
+}
+
+function postCaptureAction(path: string): Promise<CaptureActionResultDto> {
+  return requestJson<CaptureActionResultDto>(`/api/capture/${path}`, { method: 'POST' })
+}
+
+export function startCapture(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('start')
+}
+
+export function stopCapture(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('stop')
+}
+
+export function restartCapture(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('restart')
+}
+
+export function saveCaptureReplay(kind: 'short' | 'long'): Promise<CaptureActionResultDto> {
+  return postCaptureAction(`save?kind=${kind}`)
+}
+
+export function startCaptureRecording(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('recording/start')
+}
+
+export function stopCaptureRecording(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('recording/stop')
+}
+
+export function grantCapturePermission(): Promise<CaptureActionResultDto> {
+  return postCaptureAction('grant-permission')
 }
 
 export function fetchUploaderProfiles(): Promise<UploaderProfilesStateDto> {
