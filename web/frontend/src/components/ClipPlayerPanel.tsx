@@ -10,8 +10,8 @@ import { ClipTrimEditor } from './ClipTrimEditor'
 import { SearchableSelect } from './SearchableSelect'
 import { useVideoTrim } from '../hooks/useVideoTrim'
 import { formatBytes, formatDateTime } from '../lib/formatters'
+import { TrimVideoControls } from './TrimVideoControls'
 import { clipTitle, detectGameTag } from '../lib/games'
-import { formatSeconds } from '../lib/trim'
 
 const uploaderNames = ['Balázs', 'Dávid', 'Bence', 'Máté', 'Gergő', 'Tamás', 'Péter', 'László', 'Zoltán', 'András', 'Gábor', 'Attila', 'József', 'János', 'Csaba', 'István', 'Sándor', 'Zsolt', 'Bálint', 'Márk', 'Kristóf', 'Norbert', 'Levente', 'Ádám', 'Roland', 'Richárd', 'Patrik', 'Krisztián', 'Milán', 'Kornél', 'Dániel']
 
@@ -124,6 +124,7 @@ export function ClipPlayerPanel({
   mergeActive, onToggleMerge,
 }: ClipPlayerPanelProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [playing, setPlaying] = useState(false)
   const [pendingName, setPendingName] = useState(clip?.assignedName ?? '')
   const [lastAssignedName, setLastAssignedName] = useState(clip?.assignedName)
   const [editedUploaderTagId, setEditedUploaderTagId] = useState<number | ''>()
@@ -194,6 +195,19 @@ export function ClipPlayerPanel({
     event.preventDefault()
   }
 
+  function togglePlayback() {
+    const video = videoRef.current
+    if (!video) return
+    if (video.paused) void video.play().catch(() => {})
+    else video.pause()
+  }
+
+  function cancelTrim() {
+    videoRef.current?.pause()
+    setTrimPreviewing(false)
+    setTrimMode(false)
+  }
+
   async function handleSaveName() {
     if (!clip || !pendingName.trim()) return
     await onSaveAnnotation({
@@ -218,26 +232,15 @@ export function ClipPlayerPanel({
           <div className="player-stage">
             <button className="player-nav player-nav-left" onMouseDown={preventFocusScroll} onClick={() => onSelectAdjacent(-1)} disabled={!hasPreviousClip || trimMode} aria-label="Előző videó"><span>&#8249;</span></button>
             <div className="video-frame video-frame-large">
-              <video ref={videoRef} src={clip.streamUrl} controls preload="metadata" onVolumeChange={(event) => saveVolume(event.currentTarget.volume, event.currentTarget.muted)} onLoadedMetadata={handleVideoMetadataLoaded} onTimeUpdate={handleVideoTimeUpdate} onEnded={() => setTrimPreviewing(false)} />
-              {trimMode ? (
-                // Vágáskor a kezdés/vége gombok a videón, a lejátszó idősávja fölött
-                // vannak, hogy ne kelljen értük minden alkalommal legörgetni.
-                <div className="trim-quick-bar" role="group" aria-label="Vágási pontok kijelölése">
-                  <button className="trim-quick-button" onMouseDown={preventFocusScroll} onClick={trim.markStart} disabled={trimMarksLocked} title="A kezdés a videó mostani helyére kerül (billentyű: I)">⇤ Kezdés itt</button>
-                  <span className="trim-quick-summary">{formatSeconds(trim.trimStart)} – {formatSeconds(trim.trimEnd)}<small>új hossz: {formatSeconds(trim.trimOutputDuration)}</small></span>
-                  <button className="trim-quick-button" onMouseDown={preventFocusScroll} onClick={trim.markEnd} disabled={trimMarksLocked} title="A vége a videó mostani helyére kerül (billentyű: O)">Vége itt ⇥</button>
-                </div>
-              ) : null}
+              {/* Vágás közben a böngésző saját sávja helyett a vágó idővonal látszik a videón. */}
+              <video ref={videoRef} src={clip.streamUrl} controls={!trimMode} preload="metadata" onClick={trimMode ? togglePlayback : undefined} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={(event) => saveVolume(event.currentTarget.volume, event.currentTarget.muted)} onLoadedMetadata={handleVideoMetadataLoaded} onTimeUpdate={handleVideoTimeUpdate} onEnded={() => setTrimPreviewing(false)} />
+              {trimMode ? <TrimVideoControls trim={trim} videoRef={videoRef} playing={playing} isTrimming={isTrimming} busy={busy} onCancel={cancelTrim} /> : null}
             </div>
             <button className="player-nav player-nav-right" onMouseDown={preventFocusScroll} onClick={() => onSelectAdjacent(1)} disabled={!hasNextClip || trimMode} aria-label="Következő videó"><span>&#8250;</span></button>
           </div>
 
           {trimMode ? (
-            <ClipTrimEditor clip={clip} trim={trim} isTrimming={isTrimming} busy={busy} onCancel={() => {
-              videoRef.current?.pause()
-              setTrimPreviewing(false)
-              setTrimMode(false)
-            }} />
+            <ClipTrimEditor clip={clip} trim={trim} isTrimming={isTrimming} busy={busy} onCancel={cancelTrim} />
           ) : (
             <div className="player-footer-unified card" style={{ padding: '24px 24px 80px 24px', marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '24px', overflow: 'visible' }}>
               <div className="preview-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>

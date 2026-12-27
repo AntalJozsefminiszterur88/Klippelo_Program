@@ -1,55 +1,190 @@
-/* Vágási pontok gombjai a videón, a lejátszó saját idősávja fölött. */
+/* Vágó idővonal a videón: vágás közben ez váltja a böngésző saját lejátszósávját. */
 .video-frame {
   position: relative;
 }
 
-.trim-quick-bar {
+.trim-bar {
   position: absolute;
-  left: 50%;
-  bottom: 86px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding: 36px 20px 14px;
+  background: linear-gradient(180deg, rgba(2, 7, 9, 0) 0%, rgba(2, 7, 9, 0.86) 42%, rgba(2, 7, 9, 0.94) 100%);
+  color: #f5f7f3;
+  user-select: none;
+}
+
+/* Az idővonal: kattintásra vagy húzásra a videó oda ugrik. */
+.trim-track {
+  position: relative;
+  height: 28px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.trim-track-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transform: translateY(-50%);
+}
+
+.trim-track-kept,
+.trim-track-removed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.trim-track-kept {
+  background: rgba(102, 211, 158, 0.6);
+}
+
+.trim-track-removed {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(213, 83, 83, 0.9) 0,
+    rgba(213, 83, 83, 0.9) 5px,
+    rgba(144, 44, 44, 0.9) 5px,
+    rgba(144, 44, 44, 0.9) 10px
+  );
+}
+
+.trim-track-playhead {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Vágási vonal: 2 px széles, 24 px magas zöld vonal az idővonalra merőlegesen. A
+   megfogható terület ennél szélesebb, hogy egérrel könnyű legyen eltalálni. */
+.trim-handle {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 20px;
+  height: 28px;
+  cursor: ew-resize;
+  outline: none;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+
+.trim-handle::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  background: #4ee08a;
+  box-shadow: 0 0 6px rgba(78, 224, 138, 0.85);
+  transform: translateX(-50%);
+}
+
+.trim-handle:hover::before,
+.trim-handle:focus-visible::before {
+  background: #b8ffd6;
+  box-shadow: 0 0 10px rgba(120, 255, 180, 1);
+}
+
+.trim-handle[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.trim-bar-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: calc(100% - 24px);
-  padding: 8px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(6, 16, 19, 0.82);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  transform: translateX(-50%);
-  backdrop-filter: blur(6px);
+  flex-wrap: wrap;
 }
 
-.trim-quick-button {
-  padding: 10px 16px;
+.trim-bar-play {
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.trim-bar-time,
+.trim-bar-summary {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trim-bar-summary {
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text-soft);
+}
+
+.trim-bar-summary strong {
+  margin-left: 10px;
+  color: var(--accent);
+}
+
+.trim-bar-spacer {
+  flex: 1;
+}
+
+.trim-bar-confirm {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.trim-bar-button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent) 0%, #2fb57f 100%);
-  color: #082018;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f7f3;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.trim-quick-button:disabled {
+.trim-bar-button[aria-pressed='true'] {
+  border-color: rgba(102, 211, 158, 0.7);
+  background: rgba(102, 211, 158, 0.22);
+  color: #daf7ea;
+}
+
+.trim-bar-button.is-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent) 0%, #2fb57f 100%);
+  color: #082018;
+}
+
+.trim-bar-button:disabled,
+.trim-bar-play:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-.trim-quick-summary {
-  display: grid;
-  gap: 2px;
-  padding: 0 6px;
-  color: #f5f7f3;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.trim-quick-summary small {
-  color: var(--accent);
-  font-size: 0.74rem;
+.trim-bar-error {
+  margin: 0;
+  color: #ffb1a7;
+  font-size: 0.88rem;
 }
 
 .trim-editor {
