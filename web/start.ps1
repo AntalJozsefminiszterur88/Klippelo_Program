@@ -18,9 +18,50 @@ $DefaultPort = if ($env:KLIPPER_WEB_PORT) { [int]$env:KLIPPER_WEB_PORT } else { 
 $MaxPortScan = if ($env:KLIPPER_WEB_PORT_SCAN_LIMIT) { [int]$env:KLIPPER_WEB_PORT_SCAN_LIMIT } else { 20 }
 $NoBrowserEffective = $NoBrowser.IsPresent -or ($env:KLIPPER_WEB_NO_BROWSER -eq "1")
 
-function Require-Command($Name) {
+function Update-PathFromRegistry {
+    # Egy frissen telepített program (pl. Node.js) útvonalát csak az újonnan nyitott
+    # ablakok látják. Itt újraolvassuk a rendszer és a felhasználó PATH-ját, hogy a
+    # telepítés után ne kelljen kijelentkezni vagy újraindítani a gépet.
+    $known = @{}
+    foreach ($entry in ($env:Path -split ';')) {
+        if ($entry) { $known[$entry.TrimEnd('\').ToLowerInvariant()] = $true }
+    }
+
+    $registryPath = @(
+        [Environment]::GetEnvironmentVariable("Path", "Machine"),
+        [Environment]::GetEnvironmentVariable("Path", "User")
+    ) -join ';'
+
+    foreach ($entry in ($registryPath -split ';')) {
+        $expanded = [Environment]::ExpandEnvironmentVariables($entry.Trim())
+        if (-not $expanded) { continue }
+        $key = $expanded.TrimEnd('\').ToLowerInvariant()
+        if (-not $known.ContainsKey($key)) {
+            $env:Path = "$($env:Path.TrimEnd(';'));$expanded"
+            $known[$key] = $true
+        }
+    }
+}
+
+function Require-Command($Name, $Hint) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "Hiányzó parancs: $Name. Telepítsd, majd próbáld újra."
+        Update-PathFromRegistry
+    }
+    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+        throw "Hiányzó parancs: $Name. $Hint"
+    }
+}
+
+function Require-DotnetSdk {
+    # A "dotnet" parancs akkor is létezik, ha csak futtatókörnyezet van a gépen (SDK
+    # nélkül); a fordításhoz SDK, a futtatáshoz ASP.NET Core 8 kell. A .NET 8 SDK
+    # mindkettőt tartalmazza.
+    $sdks = @(& dotnet --list-sdks)
+    $runtimes = @(& dotnet --list-runtimes)
+    $hasSdk = [bool]($sdks | Where-Object { $_ -match '^(8|9|[1-9]\d)\.' })
+    $hasRuntime = [bool]($runtimes | Where-Object { $_ -match '^Microsoft\.AspNetCore\.App 8\.' })
+    if (-not ($hasSdk -and $hasRuntime)) {
+        throw "Hiányzik a .NET 8 SDK. Telepítsd ezzel a paranccsal: winget install Microsoft.DotNet.SDK.8 (vagy innen: https://dotnet.microsoft.com/download/dotnet/8.0), majd indítsd újra a start.bat fájlt."
     }
 }
 
@@ -97,8 +138,9 @@ function Test-BackendBuildRequired {
     return $false
 }
 
-Require-Command "dotnet"
-Require-Command "npm"
+Require-Command "dotnet" "Telepítsd a .NET 8 SDK-t: winget install Microsoft.DotNet.SDK.8"
+Require-DotnetSdk
+Require-Command "npm" "Telepítsd a Node.js LTS-t: winget install OpenJS.NodeJS.LTS"
 
 Set-Location -LiteralPath $ScriptDir
 
