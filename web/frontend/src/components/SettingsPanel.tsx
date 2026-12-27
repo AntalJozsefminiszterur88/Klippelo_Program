@@ -4,7 +4,7 @@ import {
   applyUpdate,
   checkForUpdate,
   checkObsHealth,
-  checkSystemHealth,
+  fetchSystemHealth,
   createUploaderProfile,
   deleteUploaderProfile,
   fetchSystemInfo,
@@ -242,21 +242,31 @@ export function SettingsPanel({
     setUpdateError(null)
     setUpdateStatus('Frissítés letöltése és telepítése folyamatban…')
     try {
+      const before = await fetchSystemHealth()
       const result = await applyUpdate()
       setUpdateStatus(result.message)
 
       window.setTimeout(() => {
         const startedAt = Date.now()
+        let sawDown = false
         const timer = window.setInterval(async () => {
-          if (Date.now() - startedAt > 90000) {
+          if (Date.now() - startedAt > 120000) {
             window.clearInterval(timer)
             setApplyingUpdate(false)
             setUpdateError('A szerver újraindítása túllépte az időkorlátot. Frissítsd az oldalt kézzel.')
             return
           }
 
-          const healthy = await checkSystemHealth()
-          if (healthy) {
+          const health = await fetchSystemHealth()
+          if (!health.ok) {
+            sawDown = true
+            return
+          }
+
+          const instanceChanged = Boolean(
+            before.instanceId && health.instanceId && health.instanceId !== before.instanceId,
+          )
+          if (instanceChanged || sawDown) {
             window.clearInterval(timer)
             window.location.reload()
           }

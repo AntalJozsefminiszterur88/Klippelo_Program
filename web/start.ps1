@@ -165,6 +165,26 @@ if (Test-FrontendBuildRequired) {
 }
 
 if (Test-BackendBuildRequired) {
+    # Windows-on a futó Klipper.Web.Api zárolja a bin\Debug\net8.0\ fájlokat;
+    # újrafordítás előtt szépen leállítjuk, ha már fut egy korábbi példány.
+    for ($offset = 0; $offset -le $MaxPortScan; $offset++) {
+        $candidate = $DefaultPort + $offset
+        if ((Test-TcpPort $DefaultHost $candidate) -and (Test-KlipperHealth $DefaultHost $candidate)) {
+            Write-Host "Futó Klippelő Program leállítása az újrafordításhoz (http://$DefaultHost`:$candidate)..."
+            try {
+                Invoke-RestMethod -Method Post -Uri "http://$DefaultHost`:$candidate/api/system/shutdown" -TimeoutSec 3 | Out-Null
+            }
+            catch { }
+
+            $stopDeadline = (Get-Date).AddSeconds(10)
+            while ((Test-TcpPort $DefaultHost $candidate) -and ((Get-Date) -lt $stopDeadline)) {
+                Start-Sleep -Milliseconds 250
+            }
+            Start-Sleep -Milliseconds 300
+            break
+        }
+    }
+
     Write-Host "Backend build fut..."
     dotnet build $BackendSolution
     if ($LASTEXITCODE -ne 0) { throw "Backend build sikertelen." }

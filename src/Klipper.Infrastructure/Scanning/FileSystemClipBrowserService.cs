@@ -5,6 +5,12 @@ namespace Klipper.Infrastructure.Scanning;
 
 public sealed class FileSystemClipBrowserService : IClipBrowserService
 {
+    private static readonly char[] DirectorySeparators =
+    [
+        Path.DirectorySeparatorChar,
+        Path.AltDirectorySeparatorChar
+    ];
+
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp4",
@@ -107,7 +113,7 @@ public sealed class FileSystemClipBrowserService : IClipBrowserService
         }
 
         return relative
-            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)
+            .Split(DirectorySeparators, StringSplitOptions.RemoveEmptyEntries)
             .Any(IsInternalFolderName);
     }
 

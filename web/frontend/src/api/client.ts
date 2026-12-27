@@ -194,15 +194,23 @@ export function deleteUploaderProfile(name: string): Promise<UploaderProfilesSta
   })
 }
 
-export async function checkSystemHealth(): Promise<boolean> {
+export async function fetchSystemHealth(): Promise<{ ok: boolean; instanceId: string | null }> {
   try {
     const response = await fetch('/api/system/health', { cache: 'no-store' })
-    if (!response.ok) return false
-    const payload = (await response.json()) as { status?: string }
-    return payload.status === 'ok'
+    if (!response.ok) return { ok: false, instanceId: null }
+    const payload = (await response.json()) as { status?: string; instanceId?: string }
+    return {
+      ok: payload.status === 'ok',
+      instanceId: payload.instanceId ?? null,
+    }
   } catch {
-    return false
+    return { ok: false, instanceId: null }
   }
+}
+
+export async function checkSystemHealth(): Promise<boolean> {
+  const health = await fetchSystemHealth()
+  return health.ok
 }
 
 export function fetchWorkspace(folder: string | null, page: number, pageSize: number): Promise<WorkspaceStateDto> {
