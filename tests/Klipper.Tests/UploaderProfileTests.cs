@@ -35,10 +35,10 @@ public sealed class UploaderProfileTests : IDisposable
         var store = new JsonAppSettingsStore(new AppDataPaths(Path.Combine(root, "appdata")));
         await store.SaveAsync(new AppSettings(root, root, "https://example.test"));
 
-        var serverTags = new List<(int Id, string Name, int Count)>
+        var serverTags = new List<(int Id, string Name, int Count, bool IsUploader)>
         {
-            (36, "Balázs", 500),
-            (41, "Hearts Of Iron IV", 200),
+            (36, "Balázs", 500, true),
+            (41, "Hearts Of Iron IV", 200, false),
         };
         var nextId = 150;
 
@@ -46,7 +46,7 @@ public sealed class UploaderProfileTests : IDisposable
         {
             if (request.Method == HttpMethod.Get)
             {
-                var json = JsonSerializer.Serialize(serverTags.Select(t => new { id = t.Id, name = t.Name, usage_count = t.Count }));
+                var json = JsonSerializer.Serialize(serverTags.Select(t => new { id = t.Id, name = t.Name, usage_count = t.Count, is_uploader = t.IsUploader }));
                 return JsonResponse(HttpStatusCode.OK, json);
             }
 
@@ -54,9 +54,10 @@ public sealed class UploaderProfileTests : IDisposable
             {
                 using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
                 var name = body.RootElement.GetProperty("name").GetString()!;
+                var isUploader = body.RootElement.TryGetProperty("is_uploader", out var flag) && flag.GetBoolean();
                 var createdId = nextId++;
-                serverTags.Add((createdId, name, 0));
-                return JsonResponse(HttpStatusCode.Created, JsonSerializer.Serialize(new { id = createdId, name, usage_count = 0 }));
+                serverTags.Add((createdId, name, 0, isUploader));
+                return JsonResponse(HttpStatusCode.Created, JsonSerializer.Serialize(new { id = createdId, name, usage_count = 0, is_uploader = isUploader }));
             }
 
             return JsonResponse(HttpStatusCode.MethodNotAllowed, "{}");
@@ -136,6 +137,93 @@ public sealed class UploaderProfileTests : IDisposable
 
         Assert.Equal("Anna", updatedState.Settings.ActiveUploaderProfile);
         Assert.Equal(new[] { "Anna", "Peti" }, updatedState.Settings.UploaderProfiles);
+    }
+
+    [Fact]
+    public async Task UploaderProfiles_SyncsIsUploaderFlagFromServerAndPromotesExistingTag()
+    {
+        var store = new JsonAppSettingsStore(new AppDataPaths(Path.Combine(root, "appdata-sync")));
+        await store.SaveAsync(new AppSettings(root, root, "https://example.test"));
+
+        var serverTags = new List<(int Id, string Name, int Count, bool IsUploader)>
+        {
+            (36, "Balázs", 500, true),
+            (41, "Factorio", 200, false),
+            (103, "WGeri", 0, true),
+            (104, "LegacyNick", 3, false),
+        };
+        var postedPayloads = new List<(string Name, bool IsUploader)>();
+        var nextId = 200;
+
+        var factory = new StubHttpFactory(async (request, ct) =>
+        {
+            if (request.Method == HttpMethod.Get)
+            {
+                var json = JsonSerializer.Serialize(serverTags.Select(t => new
+                {
+                    id = t.Id,
+                    name = t.Name,
+                    usage_count = t.Count,
+                    is_uploader = t.IsUploader,
+                }));
+                return JsonResponse(HttpStatusCode.OK, json);
+            }
+
+            if (request.Method == HttpMethod.Post)
+            {
+                using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
+                var name = body.RootElement.GetProperty("name").GetString()!;
+                var isUploader = body.RootElement.GetProperty("is_uploader").GetBoolean();
+                postedPayloads.Add((name, isUploader));
+
+                var idx = serverTags.FindIndex(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0)
+                {
+                    var existing = serverTags[idx];
+                    serverTags[idx] = (existing.Id, existing.Name, existing.Count, existing.IsUploader || isUploader);
+                    return JsonResponse(HttpStatusCode.OK, JsonSerializer.Serialize(new
+                    {
+                        id = existing.Id,
+                        name = existing.Name,
+                        usage_count = existing.Count,
+                        is_uploader = serverTags[idx].IsUploader,
+                    }));
+                }
+
+                var createdId = nextId++;
+                serverTags.Add((createdId, name, 0, isUploader));
+                return JsonResponse(HttpStatusCode.Created, JsonSerializer.Serialize(new
+                {
+                    id = createdId,
+                    name,
+                    usage_count = 0,
+                    is_uploader = isUploader,
+                }));
+            }
+
+            return JsonResponse(HttpStatusCode.MethodNotAllowed, "{}");
+        });
+
+        var tagService = new ServerTagService(factory, new KlipperApiAuth("secret"), NullLogger<ServerTagService>.Instance);
+        var service = new UploaderProfileService(store, tagService);
+
+        // Server tags with is_uploader=true appear automatically even if not in KnownUploaderNames.
+        var initial = await service.GetProfilesAsync();
+        Assert.Contains(initial.Profiles, p => p.Name == "Balázs" && p.IsOnServer);
+        Assert.Contains(initial.Profiles, p => p.Name == "WGeri" && p.IsOnServer && p.ServerTagId == 103);
+        Assert.DoesNotContain(initial.Profiles, p => p.Name == "Factorio");
+        Assert.DoesNotContain(initial.Profiles, p => p.Name == "LegacyNick");
+
+        // Creating a new profile sends is_uploader=true.
+        var created = await service.CreateProfileAsync(new CreateUploaderProfileRequest("UjBecenev", SetActive: true));
+        Assert.Contains(created.Profiles, p => p.Name == "UjBecenev" && p.IsOnServer && p.IsActive);
+        Assert.Contains(("UjBecenev", true), postedPayloads);
+
+        // Selecting an existing tag with is_uploader=false posts is_uploader=true to promote it.
+        var promoted = await service.SelectActiveProfileAsync(new SelectUploaderProfileRequest("LegacyNick"));
+        Assert.Contains(promoted.Profiles, p => p.Name == "LegacyNick" && p.IsOnServer && p.IsActive);
+        Assert.Contains(("LegacyNick", true), postedPayloads);
+        Assert.True(serverTags.Single(t => t.Name == "LegacyNick").IsUploader);
     }
 
     private static HttpResponseMessage JsonResponse(HttpStatusCode status, string json) => new(status)

@@ -150,6 +150,7 @@ export interface TagDto {
   id: number
   name: string
   usage_count: number
+  is_uploader?: boolean
 }
 
 export interface ClipItemDto {

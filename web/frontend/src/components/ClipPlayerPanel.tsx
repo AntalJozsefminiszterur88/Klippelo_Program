@@ -53,6 +53,15 @@ function isUploaderTagName(
   return uploaderNames.some((name) => name.toLowerCase() === normalized)
 }
 
+function isUploaderTag(
+  tag: TagDto,
+  activeUploaderProfile: string,
+  customUploaderProfiles: string[],
+): boolean {
+  if (tag.is_uploader === true) return true
+  return isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles)
+}
+
 function initialUploaderTag(clip: ClipItemDto | null, tags: TagDto[], activeUploaderProfile: string): number | '' {
   if (clip?.uploaderTagId) return clip.uploaderTagId
   const targetName = activeUploaderProfile.trim().toLowerCase()
@@ -68,7 +77,7 @@ function initialSubjectTag(
 ): number | '' {
   if (clip?.subjectTagId) return clip.subjectTagId
   if (!clip) return ''
-  const subjectTags = tags.filter((tag) => !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))
+  const subjectTags = tags.filter((tag) => !isUploaderTag(tag, activeUploaderProfile, customUploaderProfiles))
   // 1. amit a program a korábbi javításokból megtanult, 2. a játék felismerése a mappa
   // és a Medal fájlnév alapján, 3. a régi, egyszerű "a mappa neve tartalmazza" szabály.
   const learnedSubject = subjectTags.find((tag) => tag.id === clip.suggestedSubjectTagId)
@@ -139,10 +148,10 @@ export function ClipPlayerPanel({
   const defaultSubjectTagId = initialSubjectTag(clip, tags, activeUploaderProfile, customUploaderProfiles)
   const subjectTagId = editedSubjectTagId ?? defaultSubjectTagId
   const uploaderOptions = tags
-    .filter((tag) => isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))
+    .filter((tag) => isUploaderTag(tag, activeUploaderProfile, customUploaderProfiles))
     .map((tag) => ({ id: tag.id, label: tag.name }))
   const subjectOptions = tags
-    .filter((tag) => !isUploaderTagName(tag.name, activeUploaderProfile, customUploaderProfiles))
+    .filter((tag) => !isUploaderTag(tag, activeUploaderProfile, customUploaderProfiles))
     .map((tag) => ({ id: tag.id, label: tag.name }))
   const title = clip ? clipTitle(clip) : 'Válassz egy klipet'
   const originalSeconds = clip?.trimOriginalDurationSeconds

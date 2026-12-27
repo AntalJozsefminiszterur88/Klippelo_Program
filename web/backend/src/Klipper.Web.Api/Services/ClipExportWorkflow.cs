@@ -44,6 +44,7 @@ public sealed class ClipExportWorkflow(
             var (profileTag, _) = await serverTags.EnsureTagAsync(
                 settings.ServerUrl,
                 settings.ActiveUploaderProfile,
+                isUploader: true,
                 cancellationToken);
             effectiveFallbackUploaderTagId ??= profileTag?.Id;
         }

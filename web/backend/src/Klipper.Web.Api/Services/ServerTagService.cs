@@ -12,7 +12,8 @@ public sealed record RemoteTagDto(
     [property: JsonPropertyName("id")] int Id,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("usage_count")] int UsageCount = 0,
-    [property: JsonPropertyName("color")] string? Color = null);
+    [property: JsonPropertyName("color")] string? Color = null,
+    [property: JsonPropertyName("is_uploader")] bool IsUploader = false);
 
 public sealed class ServerTagService(
     IHttpClientFactory httpClientFactory,
@@ -61,9 +62,16 @@ public sealed class ServerTagService(
         }
     }
 
+    public Task<(RemoteTagDto? Tag, string? Warning)> EnsureTagAsync(
+        string? serverUrl,
+        string name,
+        CancellationToken cancellationToken = default)
+        => EnsureTagAsync(serverUrl, name, isUploader: false, cancellationToken);
+
     public async Task<(RemoteTagDto? Tag, string? Warning)> EnsureTagAsync(
         string? serverUrl,
         string name,
+        bool isUploader,
         CancellationToken cancellationToken = default)
     {
         var trimmedName = (name ?? string.Empty).Trim();
@@ -80,7 +88,7 @@ public sealed class ServerTagService(
 
         var existing = tags.FirstOrDefault(tag =>
             string.Equals(tag.Name?.Trim(), trimmedName, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
+        if (existing is not null && (!isUploader || existing.IsUploader))
         {
             return (existing, null);
         }
@@ -95,6 +103,7 @@ public sealed class ServerTagService(
                 {
                     name = trimmedName,
                     color = PickTagColor(trimmedName),
+                    is_uploader = isUploader,
                 }),
             };
 
